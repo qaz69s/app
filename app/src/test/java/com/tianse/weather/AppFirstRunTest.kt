@@ -32,7 +32,7 @@ class AppFirstRunTest {
         rule.onNodeWithText("添加城市").assertExists().performClick()
         rule.mainClock.advanceTimeBy(1000)
         rule.onNodeWithText("搜索城市").assertExists()
-        rule.onNodeWithText("取消").performClick()
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.mainClock.advanceTimeBy(1000)
     }
 }

@@ -171,8 +171,12 @@ fun TianseApp(vm: MainViewModel) {
                     val dragged by pager.interactionSource.collectIsDraggedAsState()
                     var userSwiped by remember { mutableStateOf(false) }
                     LaunchedEffect(dragged) { if (dragged) userSwiped = true }
-                    LaunchedEffect(pager.settledPage, dragged, userSwiped) {
-                        if (userSwiped && !dragged) {
+                    // 滑过一半就切换顶部城市名，不等动画停稳
+                    LaunchedEffect(pager.currentPage, userSwiped) {
+                        if (userSwiped) vm.favs.getOrNull(pager.currentPage)?.let { vm.select(it.id) }
+                    }
+                    LaunchedEffect(pager.isScrollInProgress, dragged) {
+                        if (!pager.isScrollInProgress && !dragged && userSwiped) {
                             vm.favs.getOrNull(pager.settledPage)?.let { vm.select(it.id) }
                             userSwiped = false
                         }

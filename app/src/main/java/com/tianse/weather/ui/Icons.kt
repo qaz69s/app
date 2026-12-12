@@ -69,6 +69,8 @@ object WeatherIcons {
         ),
         "chevron" to listOf("M6 9l6 6 6-6" to 2.4f),
         "back" to listOf("M15 6l-6 6 6 6" to 2.2f),
+        "search" to listOf("M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z" to 1.9f, "M16.5 16.5L21 21" to 1.9f),
+        "x" to listOf("M7 7l10 10M17 7L7 17" to 2f),
     )
 
     val LABELS = mapOf(

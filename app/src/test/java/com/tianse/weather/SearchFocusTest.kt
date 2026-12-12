@@ -27,7 +27,7 @@ class SearchFocusTest {
         rule.mainClock.advanceTimeBy(1500)
         val f = rule.onNode(hasSetTextAction())
         println("FOCUSED>>" + f.fetchSemanticsNode().config.toString())
-        rule.onNodeWithText("取消").performClick(); rule.mainClock.advanceTimeBy(1000)
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; rule.mainClock.advanceTimeBy(1000)
         rule.onNodeWithText("添加城市").performClick(); rule.mainClock.advanceTimeBy(100)
         f.performTouchInput { click() }
         rule.mainClock.advanceTimeBy(500)

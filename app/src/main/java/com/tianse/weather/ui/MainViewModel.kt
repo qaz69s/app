@@ -117,7 +117,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun addCity(c: City) {
-        if (favs.none { it.id == c.id }) setFavsInternal(favs + c)
+        if (favs.none { it.id == c.id }) { setFavsInternal(favs + c); maybeRefreshBriefs(true) }
         select(c.id)
     }
 
