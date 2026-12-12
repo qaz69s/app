@@ -104,3 +104,11 @@ fun oneDecimal(x: Double): String {
     val v = Math.round(x * 10) / 10.0
     return if (v == Math.floor(v)) v.toLong().toString() else v.toString()
 }
+
+/** 背景动画类别：在主题类别上细分出 storm（雷暴）和 cloud / cloud-night（多云、阴）。 */
+fun fxKind(kind: String, code: Int, day: Boolean): String = when {
+    kind == "rain" && code >= 95 -> "storm"
+    (kind == "sun" || kind == "night") && code == 3 -> if (day) "cloud" else "cloud-night"
+    (kind == "sun" || kind == "night") && code == 2 -> if (day) "cloud-sun" else "cloud-night"
+    else -> kind
+}

@@ -139,7 +139,7 @@ fun TianseApp(vm: MainViewModel) {
         Box(
             Modifier.fillMaxSize().background(Brush.verticalGradient(0f to pal.bg1, 0.7f to pal.bg2, 1f to pal.bg2))
         ) {
-            if (s.fx) WeatherBackdrop(kind)
+            if (s.fx) WeatherBackdrop(w?.let { com.tianse.weather.data.fxKind(kind, it.code, it.isDay) } ?: kind)
 
             val curState = cur?.let { c -> listStates.getOrPut(c.id) { LazyListState() } }
             val density = LocalDensity.current

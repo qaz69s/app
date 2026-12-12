@@ -29,7 +29,13 @@ fun WeatherBackdrop(kind: String, modifier: Modifier = Modifier) {
     when (kind) {
         "sun" -> SunBackdrop(modifier)
         "haze" -> HazeBackdrop(modifier)
-        "rain", "snow", "wind", "night" -> ParticleBackdrop(kind, modifier)
+        "rain", "snow", "wind", "night", "storm" -> ParticleBackdrop(kind, modifier)
+        "cloud" -> CloudBackdrop(modifier, 0.16f, 1f)
+        "cloud-night" -> CloudBackdrop(modifier, 0.09f, 0.7f)
+        "cloud-sun" -> {
+            SunBackdrop(modifier)
+            CloudBackdrop(modifier, 0.12f, 0.8f)
+        }
     }
 }
 
@@ -37,14 +43,14 @@ private class Particle(var x: Float, var y: Float, val v: Float, val s: Float, v
 
 @Composable
 private fun ParticleBackdrop(kind: String, modifier: Modifier) {
-    val count = when (kind) { "rain" -> 70; "snow" -> 55; "wind" -> 22; "night" -> 80; else -> 0 }
+    val count = when (kind) { "rain" -> 70; "storm" -> 95; "snow" -> 55; "wind" -> 22; "night" -> 80; else -> 0 }
     val parts = remember(kind) {
         List(count) {
             Particle(
                 Random.nextFloat() * 400f,
                 Random.nextFloat() * 800f * (if (kind == "night") 0.65f else 1f),
-                when (kind) { "rain" -> 9 + Random.nextFloat() * 6; "snow" -> 0.6f + Random.nextFloat() * 1.2f; else -> 6 + Random.nextFloat() * 5 },
-                when (kind) { "snow" -> 1.2f + Random.nextFloat() * 2.2f; "rain" -> 10 + Random.nextFloat() * 10; else -> 40 + Random.nextFloat() * 60 },
+                when (kind) { "rain", "storm" -> 9 + Random.nextFloat() * 6; "snow" -> 0.6f + Random.nextFloat() * 1.2f; else -> 6 + Random.nextFloat() * 5 },
+                when (kind) { "snow" -> 1.2f + Random.nextFloat() * 2.2f; "rain", "storm" -> 10 + Random.nextFloat() * 10; else -> 40 + Random.nextFloat() * 60 },
                 0.25f + Random.nextFloat() * 0.45f,
             )
         }
@@ -54,6 +60,8 @@ private fun ParticleBackdrop(kind: String, modifier: Modifier) {
     // 每帧步长按 60fps 归一化，120Hz 下速度不变
     val step = remember { floatArrayOf(1f) }
     // 流星
+    // 闪电：x 位置, 剩余亮度, 距下次的秒数, 随机种子
+    val bolt = remember { floatArrayOf(0f, 0f, 2f + Random.nextFloat() * 4f, 0f) }
     val meteor = remember { floatArrayOf(0f, 0f, 0f, 4f + Random.nextFloat() * 6f) } // x, y, life, next
     LaunchedEffect(kind) {
         var last = 0L
@@ -94,9 +102,32 @@ private fun ParticleBackdrop(kind: String, modifier: Modifier) {
             }
             return@Canvas
         }
+        if (kind == "storm") {
+            bolt[2] -= 0.016f * f
+            if (bolt[2] <= 0f) {
+                bolt[0] = w * (0.15f + Random.nextFloat() * 0.7f); bolt[1] = 1f
+                bolt[2] = 3f + Random.nextFloat() * 6f; bolt[3] = Random.nextFloat() * 1000f
+            }
+            if (bolt[1] > 0f) {
+                // 两次闪烁的衰减
+                val a = bolt[1].let { if (it > 0.75f) it else if (it > 0.55f) it * 0.25f else it * 0.8f }
+                drawRect(Color(200, 215, 255).copy(alpha = 0.22f * a))
+                val r = Random(bolt[3].toInt())
+                val path = Path()
+                var x = bolt[0]; var y = 0f
+                path.moveTo(x * k, y)
+                while (y < h * 0.55f) {
+                    x += (r.nextFloat() - 0.5f) * 36f; y += 18f + r.nextFloat() * 22f
+                    path.lineTo(x * k, y * k)
+                }
+                drawPath(path, Color(235, 240, 255).copy(alpha = a.coerceAtMost(1f)), style = Stroke(1.8f * k))
+                drawPath(path, Color(170, 190, 255).copy(alpha = 0.35f * a), style = Stroke(6f * k))
+                bolt[1] -= 0.045f * f
+            }
+        }
         for (p in parts) {
             when (kind) {
-                "rain" -> {
+                "rain", "storm" -> {
                     drawLine(Color(190, 225, 240).copy(alpha = p.o), Offset(p.x * k, p.y * k), Offset((p.x - 2) * k, (p.y + p.s) * k), 1.1f * k)
                     p.y += p.v * f; p.x -= 0.6f * f
                 }
@@ -112,7 +143,7 @@ private fun ParticleBackdrop(kind: String, modifier: Modifier) {
             }
             if (p.y > h + 20) { p.y = -20f; p.x = Random.nextFloat() * w }
             if (p.x > w + 120) { p.x = -120f; p.y = Random.nextFloat() * h }
-            if (p.x < -20 && kind == "rain") p.x = w + 10
+            if (p.x < -20 && (kind == "rain" || kind == "storm")) p.x = w + 10
         }
     }
 }
@@ -170,6 +201,32 @@ private fun HazeBackdrop(modifier: Modifier) {
                 topLeft = Offset(-0.2f * size.width + shift, top),
                 size = androidx.compose.ui.geometry.Size(size.width * 1.4f, hh),
             )
+        }
+    }
+}
+
+/** 多云 / 阴天：几团柔和的云慢慢向右飘。alpha 控制浓淡，speed 控制速度。 */
+@Composable
+private fun CloudBackdrop(modifier: Modifier, alpha: Float, speed: Float) {
+    val tr = rememberInfiniteTransition(label = "cloud")
+    val drift by tr.animateFloat(0f, 1f, infiniteRepeatable(tween((90000 / speed).toInt(), easing = LinearEasing)), label = "drift")
+    val clouds = remember {
+        val r = Random(7)
+        List(6) { floatArrayOf(r.nextFloat(), 0.04f + r.nextFloat() * 0.5f, 0.6f + r.nextFloat() * 0.7f, 0.6f + r.nextFloat() * 0.8f) } // x, y, 大小, 相对速度
+    }
+    Canvas(modifier.fillMaxSize().graphicsLayer()) {
+        val W = size.width; val H = size.height; val k = density
+        for (c in clouds) {
+            val span = W + 360 * k
+            val cx = ((c[0] + drift * c[3]) % 1f) * span - 180 * k
+            val cy = c[1] * H
+            val s0 = 90 * k * c[2]
+            val puffs = arrayOf(floatArrayOf(0f, 0f, 1f), floatArrayOf(-0.8f, 0.25f, 0.7f), floatArrayOf(0.85f, 0.2f, 0.75f), floatArrayOf(0.3f, -0.35f, 0.65f))
+            for (pf in puffs) {
+                val o = Offset(cx + pf[0] * s0, cy + pf[1] * s0)
+                val rr = s0 * pf[2]
+                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = alpha), Color.White.copy(alpha = 0f)), center = o, radius = rr), rr, o)
+            }
         }
     }
 }

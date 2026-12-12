@@ -145,4 +145,7 @@ data class CityWeather(
     val sky: SkyInfo? = null,
     val life: List<LifeItem> = emptyList(),
     val alerts: List<WeatherAlert> = emptyList(),
+    /** 当前 WMO 天气代码与昼夜，用于背景动画（云层 / 雷暴） */
+    val code: Int = -1,
+    val isDay: Boolean = true,
 )

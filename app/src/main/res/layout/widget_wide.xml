@@ -30,18 +30,16 @@
             android:autoSizeMaxTextSize="14sp"
             style="@style/WText.Date"/>
         <TextView
-            android:textSize="12sp"
+            android:textSize="13sp"
             android:id="@+id/w_extra"
             android:layout_width="match_parent"
-            android:layout_height="17dp"
-            android:layout_marginTop="3dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
             android:text=""
             android:maxLines="1"
-            android:autoSizeTextType="uniform"
-            android:autoSizeStepGranularity="1sp"
-            android:autoSizeMinTextSize="9sp"
-            android:autoSizeMaxTextSize="12sp"
-            style="@style/WText"/>
+            android:singleLine="true"
+            android:ellipsize="end"
+            style="@style/WText.Muted"/>
     </LinearLayout>
     <ImageView
         android:id="@+id/w_icon"

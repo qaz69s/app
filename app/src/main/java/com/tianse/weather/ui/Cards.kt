@@ -177,8 +177,7 @@ fun HourlyCard(c: CityWeather) {
     if (c.hours.isEmpty()) return
     val p = LocalPalette.current
     var sel by remember(c.id) { mutableStateOf<Int?>(null) }
-    val colW = 54.dp
-    val chartH = 78.dp
+    val chartH = 72.dp
     val n = c.hours.size
     val temps = c.hours.map { it.temp }
     val mn = temps.min(); val mx = temps.max(); val span = max(mx - mn, 1)
@@ -189,39 +188,49 @@ fun HourlyCard(c: CityWeather) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     WCard {
         T(c.hoursTitle, 13.sp, p.mu, FontWeight.Medium, modifier = Modifier.padding(bottom = 6.dp))
-        Box(Modifier.fillMaxWidth().horizontalScrollCompat()) {
-            Column(Modifier.width(colW * n)) {
-                Canvas(Modifier.width(colW * n).height(chartH).clickableColumns(n) { sel = if (sel == it) null else it }) {
+        // 一屏看完 24 小时：曲线铺满卡片宽度，每 3 小时标一次温度/图标/时间，点任意位置看那一小时
+        val step = if (n > 12) 3 else 1
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val colW = maxWidth / n
+            Column(Modifier.fillMaxWidth().clickableColumns(n) { sel = if (sel == it) null else it }) {
+                Canvas(Modifier.fillMaxWidth().height(chartH)) {
                     val cw = size.width / n
-                    val top = 22.dp.toPx(); val bot = 10.dp.toPx()
+                    val top = 22.dp.toPx(); val bot = 8.dp.toPx()
                     val pts = temps.mapIndexed { i, t -> Offset(cw * i + cw / 2, top + (1 - (t - mn).toFloat() / span) * (size.height - top - bot)) }
+                    sel?.let { i -> drawRoundRect(p.ln, Offset(cw * i, 0f), androidx.compose.ui.geometry.Size(cw, size.height), androidx.compose.ui.geometry.CornerRadius(6.dp.toPx())) }
                     val line = smoothPath(pts)
                     val area = Path().apply { addPath(line); lineTo(pts.last().x, size.height); lineTo(pts[0].x, size.height); close() }
                     drawPath(area, Brush.verticalGradient(listOf(p.ac.copy(alpha = 0.28f * prog), Color.Transparent)))
                     clipRect(right = size.width * prog) {
-                        drawPath(line, p.ac, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round))
+                        drawPath(line, p.ac, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
                     }
                     pts.forEachIndexed { i, o ->
+                        val mark = i % step == 0 || i == sel
                         if (sel == i) {
-                            drawCircle(p.bg2, 5.dp.toPx(), o)
-                            drawCircle(p.ac, 5.dp.toPx(), o, style = Stroke(2.5.dp.toPx()))
-                        } else drawCircle(p.ac, 2.6.dp.toPx(), o)
-                        val tl = measurer.measure("${temps[i]}°", androidx.compose.ui.text.TextStyle(color = p.tx, fontSize = 12.sp, fontFamily = Mono))
-                        drawText(tl, topLeft = Offset(o.x - tl.size.width / 2f, o.y - 8.dp.toPx() - tl.size.height))
+                            drawCircle(p.bg2, 4.5.dp.toPx(), o)
+                            drawCircle(p.ac, 4.5.dp.toPx(), o, style = Stroke(2.dp.toPx()))
+                        } else if (mark) drawCircle(p.ac, 2.4.dp.toPx(), o)
+                        if (mark) {
+                            val tl = measurer.measure("${temps[i]}°", androidx.compose.ui.text.TextStyle(color = p.tx, fontSize = 11.sp, fontFeatureSettings = "tnum"))
+                            val x = (o.x - tl.size.width / 2f).coerceIn(0f, size.width - tl.size.width)
+                            drawText(tl, topLeft = Offset(x, o.y - 6.dp.toPx() - tl.size.height))
+                        }
                     }
                 }
-                Row {
-                    c.hours.forEachIndexed { i, h ->
-                        Column(
-                            Modifier.width(colW).clip(RoundedCornerShape(10.dp)).background(if (sel == i) p.ln else Color.Transparent)
-                                .clickable { sel = if (sel == i) null else i }.padding(vertical = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            WIcon(if (h.sun != null) "sunset" else h.icon, p.tx)
-                            T(h.extra ?: if (h.pop >= 20) "${h.pop}%" else "", 11.sp, RAIN_BLUE, modifier = Modifier.height(15.dp).padding(top = 2.dp))
-                            val strong = i == 0 || h.label == "明天"
-                            T(h.label, 12.sp, if (strong) p.tx else p.mu, if (strong) FontWeight.SemiBold else null)
-                            T(h.sun ?: "", 10.sp, p.ac, modifier = Modifier.height(14.dp), maxLines = 1)
+                Row(Modifier.fillMaxWidth()) {
+                    for (g in 0 until n step step) {
+                        val h = c.hours[g]
+                        Box(Modifier.width(colW * minOf(step, n - g))) {
+                            Column(
+                                Modifier.width(colW).wrapContentWidth(unbounded = true).padding(vertical = 2.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                WIcon(h.icon, p.tx)
+                                val rain = c.hours.subList(g, minOf(g + step, n)).maxOf { it.pop }
+                                T(h.extra ?: if (rain >= 20) "$rain%" else "", 10.sp, RAIN_BLUE, modifier = Modifier.height(14.dp).padding(top = 1.dp), maxLines = 1)
+                                val strong = g == 0 || h.label == "明天"
+                                T(h.label, 11.sp, if (strong) p.tx else p.mu, if (strong) FontWeight.SemiBold else null, maxLines = 1)
+                            }
                         }
                     }
                 }
@@ -234,7 +243,7 @@ fun HourlyCard(c: CityWeather) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     T(if (h.label == "明天") "明天 0时" else h.label, 14.sp, weight = FontWeight.SemiBold)
                     Spacer(Modifier.width(8.dp)); WIcon(h.icon, p.ac); Spacer(Modifier.width(8.dp))
-                    T("${h.d.cond} · ${h.temp}°", 14.sp)
+                    T("${h.d.cond} · ${h.temp}°" + (h.sun?.let { " · $it" } ?: ""), 14.sp)
                     Spacer(Modifier.weight(1f))
                     T("×", 18.sp, p.mu, modifier = Modifier.clickable { sel = null }.padding(horizontal = 6.dp))
                 }

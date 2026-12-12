@@ -486,6 +486,7 @@ object WeatherParser {
             aqi = ae, aqiLabel = ae?.let { Aqi.label(it) }, aqiDetail = aqiDetail,
             rainBars = rainBars, rainText = rainText, rainSrc = rainSrc, rainSlots = rainSlots,
             gust = gust, sun = sun, sky = sky, life = life, alerts = al,
+            code = code, isDay = isDay,
         )
     }
 }

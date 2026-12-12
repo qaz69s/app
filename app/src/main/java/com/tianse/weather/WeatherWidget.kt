@@ -68,7 +68,7 @@ open class WeatherWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.w_range, if (layout == R.layout.widget_large) "最高 ${s.hi}° · 最低 ${s.lo}°" else "${s.lo}°/${s.hi}°")
             v.setTextViewText(R.id.w_time, (if (stale) "离线 · " else "") + s.time + " 更新")
             v.setImageViewResource(R.id.w_icon, WeatherFetcher.icon(s.code, s.day))
-            v.setTextViewText(R.id.w_extra, extra(s, layout != R.layout.widget_weather))
+            v.setTextViewText(R.id.w_extra, extra(s, layout != R.layout.widget_weather, layout == R.layout.widget_wide))
             if (layout == R.layout.widget_large) {
                 val slots = intArrayOf(R.id.h0, R.id.h1, R.id.h2, R.id.h3, R.id.h4, R.id.h5)
                 val icons = intArrayOf(R.id.hi0, R.id.hi1, R.id.hi2, R.id.hi3, R.id.hi4, R.id.hi5)
@@ -90,16 +90,17 @@ open class WeatherWidget : AppWidgetProvider() {
             }
         }
 
-        private fun extra(s: WeatherFetcher.Snapshot, roomy: Boolean): CharSequence {
+        /** 只显示一条值得看的信息：空气轻度污染以上、或好看的朝晚霞；都没有就显示城市名。 */
+        private fun extra(s: WeatherFetcher.Snapshot, roomy: Boolean, showName: Boolean): CharSequence {
             val b = SpannableStringBuilder()
-            if (s.aqi >= 0) {
+            if (s.aqi > 100) {
                 b.append("●")
                 b.setSpan(ForegroundColorSpan(WeatherFetcher.aqiColor(s.aqi)), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 b.append(" 空气").append(WeatherFetcher.aqiLabel(s.aqi)).append(" ").append(s.aqi.toString())
-            }
-            if (roomy && s.glow >= 45 && s.glowTime.isNotEmpty()) {
-                if (b.isNotEmpty()) b.append("  ")
+            } else if (roomy && s.glow >= 60 && s.glowTime.isNotEmpty()) {
                 b.append(if (s.glowDusk) "晚霞 " else "朝霞 ").append(s.glowTime).append(" ").append(Sky.glowLabel(s.glow))
+            } else if (showName) {
+                b.append(s.name)
             }
             return b
         }
