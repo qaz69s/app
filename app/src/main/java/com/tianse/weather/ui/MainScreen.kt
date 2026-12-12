@@ -37,6 +37,8 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -165,9 +167,19 @@ fun TianseApp(vm: MainViewModel) {
                 } else {
                     val startIdx = favs.indexOfFirst { it.id == cur.id }.coerceAtLeast(0)
                     val pager = rememberPagerState(initialPage = startIdx) { favs.size }
-                    LaunchedEffect(pager.settledPage) { favs.getOrNull(pager.settledPage)?.let { vm.select(it.id) } }
-                    LaunchedEffect(cur.id, favs) {
-                        val i = favs.indexOfFirst { it.id == cur.id }
+                    // 只有用户手动滑动才改当前城市；添加/选择城市时由 currentId 驱动翻页，避免两边互相覆盖
+                    val dragged by pager.interactionSource.collectIsDraggedAsState()
+                    var userSwiped by remember { mutableStateOf(false) }
+                    LaunchedEffect(dragged) { if (dragged) userSwiped = true }
+                    LaunchedEffect(pager.settledPage, dragged, userSwiped) {
+                        if (userSwiped && !dragged) {
+                            vm.favs.getOrNull(pager.settledPage)?.let { vm.select(it.id) }
+                            userSwiped = false
+                        }
+                    }
+                    LaunchedEffect(cur.id, favs.size) {
+                        withFrameNanos { }  // 等新的页数完成布局
+                        val i = vm.favs.indexOfFirst { it.id == cur.id }
                         if (i >= 0 && i != pager.currentPage) pager.scrollToPage(i)
                     }
                     HorizontalPager(pager, Modifier.fillMaxSize(), key = { favs.getOrNull(it)?.id ?: it }, beyondBoundsPageCount = 0) { page ->
@@ -341,8 +353,8 @@ private fun CityPage(vm: MainViewModel, city: City, state: LazyListState, onRada
             item("footer") {
                 val text = when {
                     st == "loading" && at == null -> "正在获取实时天气…"
-                    at != null -> "实时数据 · Open-Meteo · ${fmtClock(at)} 更新" +
-                        when (st) { "error" -> "(网络异常,显示上次数据)"; "loading" -> " · 刷新中…"; else -> "" }
+                    at != null -> "${fmtClock(at)} 更新" +
+                        when (st) { "error" -> " · 离线"; "loading" -> " · 刷新中…"; else -> "" }
                     else -> "网络异常,暂无数据"
                 }
                 T(text, 12.sp, p.mu, align = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 24.dp).navigationBarsPadding())

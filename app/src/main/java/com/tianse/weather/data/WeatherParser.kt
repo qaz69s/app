@@ -232,8 +232,8 @@ object WeatherParser {
         val warmI = if (temps.isEmpty()) -1 else temps.indexOf(temps.max())
         val coldI = if (temps.isEmpty()) -1 else temps.indexOf(temps.min())
         fun te(i: Int) = if (i == 0) "此刻" else if (hours[i].label == "明天") "0时" else hours[i].label
-        val hoursTitle = if (temps.isEmpty()) "未来 24 小时" else
-            "未来 24 小时:${te(warmI)}最暖 ${temps[warmI]}°,${te(coldI)}最冷 ${temps[coldI]}°"
+        val hoursTitle = if (temps.isEmpty()) "24 小时" else
+            "24 小时 · ${te(warmI)}最暖 ${temps[warmI]}°"
 
         fun hAt(date: String, h: Int) = hIndex["${date}T${h.toString().padStart(2, '0')}:00"] ?: -1
 
@@ -414,7 +414,7 @@ object WeatherParser {
                 fun strength(x: Double) = if (x * 4 < 2.5) "小" else if (x * 4 < 8) "中" else "大"
                 rainText = if (rainingNow) {
                     val stop = xe.indexOfFirst { it < thr }
-                    if (stop > 0) "正在下${strength(xe[0])}$what,约 ${stop * 15} 分钟后停" else "正在下${strength(xe[0])}$what,未来 2 小时不会停"
+                    if (stop > 0) "正在下${strength(xe[0])}$what,约 ${stop * 15} 分钟后停" else "正在下${strength(xe[0])}$what,2 小时内不会停"
                 } else {
                     val start = xe.indexOfFirst { it >= thr }
                     val peak = xe.max()

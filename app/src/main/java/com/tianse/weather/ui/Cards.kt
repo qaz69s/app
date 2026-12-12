@@ -139,8 +139,7 @@ fun MinutelyRainCard(c: CityWeather) {
     LaunchedEffect(c.id, c.time) { grown = true }
     val k by animateFloatAsState(if (grown || !LocalFx.current) 1f else 0f, tween(600), label = "grow")
     WCard {
-        CardTitle("短时降水 · 未来 2 小时")
-        c.rainSrc?.let { T(it + (c.rainSlots?.let { s -> " · 每 $s 分钟" } ?: ""), 11.sp, p.mu, modifier = Modifier.padding(bottom = 6.dp).offset(y = (-4).dp)) }
+        CardTitle("未来 2 小时")
         c.rainText?.let { T(it, 16.sp, weight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp)) }
         Row(Modifier.fillMaxWidth().height(32.dp), horizontalArrangement = Arrangement.spacedBy(if (dense) 2.dp else 5.dp), verticalAlignment = Alignment.Bottom) {
             bars.forEach { v ->
@@ -637,7 +636,6 @@ fun SkyColorCard(c: CityWeather) {
                 if (v != null) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) { T(k, 13.sp, p.mu); Spacer(Modifier.weight(1f)); T(v, 13.sp, mono = true) }
             }
         }
-        T("火烧云指数由中高云量、低云、降水和能见度估算,适合拍照参考。", 11.sp, p.mu, modifier = Modifier.padding(top = 6.dp), lineHeight = 16.sp)
     }
 }
 

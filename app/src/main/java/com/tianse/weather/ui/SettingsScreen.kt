@@ -53,9 +53,9 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, ensureNotifPermission
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp)) {
             Group {
-                SwitchRow("动画效果", "天气背景、动态图标和切换动画", s.fx) { vm.updateSettings(s.copy(fx = it)) }
-                SwitchRow("桌面图标随天气", "回到桌面后按主城市天气切换图标(部分桌面会短暂刷新)", s.dynIcon) { vm.updateSettings(s.copy(dynIcon = it)) }
-                SwitchRow("每日天气推送", "每天定时推送${mainCity}的天气和穿衣带伞建议", s.notify) {
+                SwitchRow("动画效果", "背景与图标动画", s.fx) { vm.updateSettings(s.copy(fx = it)) }
+                SwitchRow("桌面图标随天气", "按天气切换桌面图标", s.dynIcon) { vm.updateSettings(s.copy(dynIcon = it)) }
+                SwitchRow("每日天气推送", "每天定时推送${mainCity}天气", s.notify) {
                     vm.updateSettings(s.copy(notify = it)); if (it) ensureNotifPermission()
                 }
                 if (s.notify) {
@@ -74,11 +74,11 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, ensureNotifPermission
                         scope.launch { notifyMsg = vm.testNotify() }
                     }
                 }
-                SwitchRow("降雨提醒", "约每 30 分钟检查一次,${mainCity}两小时内要下雨时通知你(23:00~7:00 免打扰)", s.rainAlert) {
+                SwitchRow("降雨提醒", "${mainCity}两小时内有雨时通知,夜间免打扰", s.rainAlert) {
                     vm.updateSettings(s.copy(rainAlert = it)); if (it) ensureNotifPermission()
                 }
                 if (s.rainAlert) {
-                    ActionRow(rainMsg.ifEmpty { "现在检查一次" }, "检查降雨") {
+                    ActionRow(rainMsg.ifEmpty { "立即检查" }, "检查") {
                         ensureNotifPermission()
                         rainMsg = "检查中…"
                         scope.launch { rainMsg = vm.testRain() }
@@ -88,7 +88,7 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, ensureNotifPermission
 
             SectionTitle("短时降水数据源")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(Triple("qw", "和风天气", "雷达临近 · 5 分钟 · 仅国内"), Triple("om", "Open-Meteo", "模型插值 · 15 分钟 · 全球")).forEach { (id, name, desc) ->
+                listOf(Triple("qw", "和风天气", "5 分钟 · 国内"), Triple("om", "Open-Meteo", "15 分钟 · 全球")).forEach { (id, name, desc) ->
                     val on = s.rainSrc == id
                     Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (on) p.ln else Color.Transparent)
@@ -101,12 +101,12 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, ensureNotifPermission
                 }
             }
             if (s.rainSrc == "qw" && !s.hasQw) {
-                T("填好下面的和风 Key 后生效,未填或在境外时自动用 Open-Meteo。", 12.sp, p.mu, modifier = Modifier.padding(top = 8.dp))
+                T("需填写和风 Key,否则用 Open-Meteo", 12.sp, p.mu, modifier = Modifier.padding(top = 8.dp))
             }
 
-            SectionTitle("和风天气 Key(预警 + 分钟级降水)")
-            T("在 console.qweather.com 免费注册,「设置」里复制 API Host,「项目管理」里创建 API KEY。", 12.sp, p.mu, lineHeight = 18.sp)
-            Field(host, { host = it }, "API Host,如 abc123.qweatherapi.com", false)
+            SectionTitle("和风天气 Key")
+            T("用于预警和分钟级降水,在 console.qweather.com 免费申请", 12.sp, p.mu, lineHeight = 18.sp)
+            Field(host, { host = it }, "API Host", false)
             Field(key, { key = it }, "API KEY", true)
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.ac).clickable {
@@ -120,11 +120,7 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, ensureNotifPermission
             }
 
             T(
-                "小组件:长按桌面空白处 → 小组件(或“插件”)→ 找到「天色天气」,有 2×2、4×1 横条、4×2 带 12 小时曲线三种尺寸,都会显示空气质量。\n" +
-                    "数据来源:Open-Meteo(天气、空气质量、城市搜索),和风天气(预警、分钟级降水),BigDataCloud(定位地名),RainViewer(雷达),高德地图(底图)。\n" +
-                    "空气质量按国标 HJ 633 由 PM2.5、PM10、O₃、NO₂、SO₂、CO 换算。\n" +
-                    "天色、黄金/蓝调时刻、火烧云指数、农历与节气均在本机推算;生活指数为规则估算,仅供参考。\n" +
-                    "天色天气 v${BuildConfig.VERSION_NAME}(原生版)",
+                "数据:Open-Meteo · 和风天气 · RainViewer\n天色天气 v${BuildConfig.VERSION_NAME}",
                 12.sp, p.mu, lineHeight = 19.sp, modifier = Modifier.padding(top = 28.dp),
             )
         }

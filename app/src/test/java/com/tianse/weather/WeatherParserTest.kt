@@ -28,7 +28,7 @@ class WeatherParserTest {
         assertEquals(24, w.sky!!.strip.size)
         assertEquals(8, w.life.size)
         assertTrue(w.tip.isNotEmpty())
-        assertTrue(w.hoursTitle.startsWith("未来 24 小时"))
+        assertTrue(w.hoursTitle.startsWith("24 小时"))
         assertNotNull(w.vsYesterday)
         w.days.forEach { assertTrue(it.lo <= it.hi) }
         println("${w.name} ${w.temp}° ${w.cond} kind=${w.kind} aqi=${w.aqi} tip=${w.tip}")
