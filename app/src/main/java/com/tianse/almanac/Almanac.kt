@@ -70,7 +70,8 @@ object Almanac {
         val start = Ymd(y, m, 1).plusDays(-lead)
         val c = Calendar.getInstance(); c.clear(); c.set(y, m - 1, 1)
         val days = c.getActualMaximum(Calendar.DAY_OF_MONTH)
-        val rows = ceil((lead + days) / 7.0).toInt()
+        // 固定 6 行：翻月时卡片高度不变，下面的内容不会上下跳
+        val rows = 6
         return (0 until rows * 7).map { i ->
             val t = start.plusDays(i)
             cell(t.y, t.m, t.d).copy(other = t.m != m)

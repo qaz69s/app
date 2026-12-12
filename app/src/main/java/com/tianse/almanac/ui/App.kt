@@ -211,7 +211,9 @@ fun AlmanacApp(resumeTick: Int, onBars: (Boolean) -> Unit) {
         }
 
         // 顶部栏：滚动后变为实色并显示农历小字
-        val headBg by animateColorAsState(if (scrolled) t.bg1C else Color.Transparent, tween(250), label = "head")
+        // 背景随滚动渐显（滚 24dp 即完全不透明），内容不会和标题叠在一起
+        val headA = with(density) { (scroll.value / 24.dp.toPx()).coerceIn(0f, 1f) }
+        val headBg = bg1.copy(alpha = headA)
         Column(Modifier.fillMaxWidth().onSizeChanged { headerH = it.height }.background(headBg)) {
             Row(
                 Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp + top, bottom = 8.dp),

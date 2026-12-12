@@ -55,8 +55,8 @@ fun MonthCalendar(
     val onMonthNow by rememberUpdatedState(onMonth)
 
     // 翻月动画：从 dir 方向 40dp 处淡入（原版 tsmonth）
-    val enter = remember("$y-$m") { Animatable(if (fx) 0f else 1f) }
-    LaunchedEffect("$y-$m") { if (fx) enter.animateTo(1f, tween(300, easing = EaseOutBack)) }
+    val enter = remember("$y-$m") { Animatable(if (fx) .5f else 1f) }
+    LaunchedEffect("$y-$m") { if (fx) enter.animateTo(1f, tween(220)) }
 
     Column(
         Modifier.pointerInput(Unit) {
@@ -100,8 +100,8 @@ fun MonthCalendar(
         }
         Column(
             Modifier.graphicsLayer {
-                translationX = dragShown * density.density + (1 - enter.value) * dir * 40.dp.toPx()
-                alpha = enter.value
+                translationX = dragShown * density.density + (1 - enter.value) * 2 * dir * 24.dp.toPx()
+                alpha = enter.value.coerceIn(0f, 1f)
             },
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {

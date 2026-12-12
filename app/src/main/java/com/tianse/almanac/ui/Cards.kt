@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -97,10 +98,13 @@ fun YiJi(i: Almanac.Day, t: Palette) {
             }
         }
     }
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    // 不用 IntrinsicSize：FlowRow 的固有高度只算一行，会把多行的宜/忌裁掉
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
         Col("宜", i.yi, t.goodC, Modifier.weight(1f))
-        Spacer(Modifier.width(1.dp).fillMaxHeight().background(t.lnC))
-        Col("忌", i.ji, t.badC, Modifier.weight(1f))
+        Col("忌", i.ji, t.badC, Modifier.weight(1f).drawBehind {
+            val x = -14.dp.toPx()
+            drawLine(t.lnC, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 1.dp.toPx())
+        })
     }
 }
 
