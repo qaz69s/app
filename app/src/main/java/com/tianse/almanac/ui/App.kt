@@ -156,8 +156,8 @@ fun AlmanacApp(resumeTick: Int, onBars: (Boolean) -> Unit) {
     val screenH = LocalConfiguration.current.screenHeightDp.dp
 
     // 切换日期时内容淡入（原版 tsfade）
-    val swap = remember(sel) { Animatable(if (prefs.fx) .35f else 1f) }
-    LaunchedEffect(sel) { if (prefs.fx) swap.animateTo(1f, tween(220)) }
+    val swap = remember(sel) { Animatable(if (prefs.fx) .6f else 1f) }
+    LaunchedEffect(sel) { if (prefs.fx) swap.animateTo(1f, tween(180)) }
 
     val overlayNow by rememberUpdatedState(overlay)
     val shiftNow by rememberUpdatedState<(Int) -> Unit> { shiftDay(it) }

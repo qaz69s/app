@@ -39,6 +39,9 @@ import androidx.compose.ui.unit.sp
 import com.tianse.almanac.Almanac
 import com.tianse.almanac.Palette
 import kotlin.math.abs
+import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -61,16 +64,33 @@ fun MonthCalendar(
     val targetNow by rememberUpdatedState(target)
     val scope = rememberCoroutineScope()
 
-    // 外部改了月份（箭头、查日子、回到今天）→ 翻到那一页
+    var auto by remember { mutableStateOf(false) }
+    // 外部改了月份（箭头、查日子、回到今天）→ 翻到那一页；远的先跳到相邻页再滑过去，避免一路滚过几十页卡顿
     LaunchedEffect(target) {
         if (pager.currentPage != target && !pager.isScrollInProgress) {
-            if (fx && abs(pager.currentPage - target) <= 2) pager.animateScrollToPage(target, animationSpec = tween(320, easing = EaseOutCubic))
-            else pager.scrollToPage(target)
+            auto = true
+            try {
+                val d = target - pager.currentPage
+                if (fx) {
+                    if (abs(d) > 1) pager.scrollToPage(target - if (d > 0) 1 else -1)
+                    pager.animateScrollToPage(target, animationSpec = tween(300, easing = EaseOutCubic))
+                } else pager.scrollToPage(target)
+            } finally { auto = false }
         }
     }
     // 手指翻页停下 → 同步月份
     LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.collect { p -> if (p != targetNow) onMonthNow(p - targetNow) }
+        snapshotFlow { pager.settledPage }.collect { p -> if (!auto && p != targetNow) onMonthNow(p - targetNow) }
+    }
+    // 后台预算前后 3 个月的格子，滑过去时直接显示
+    LaunchedEffect(target, monFirst, hv) {
+        withContext(Dispatchers.Default) {
+            for (o in listOf(1, -1, 2, -2, 3, -3)) {
+                val p = target + o; if (p !in 0 until PAGES) continue
+                val py = BASE_Y + p / 12; val pm = p % 12 + 1
+                if (!Almanac.hasGrid(py, pm, monFirst, hv)) try { Almanac.monthGrid(py, pm, monFirst, hv) } catch (_: Exception) {}
+            }
+        }
     }
 
     Column {
@@ -94,11 +114,11 @@ fun MonthCalendar(
             for (d in order) Text(Almanac.WEEK[d], fontSize = 12.sp, color = t.muC, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
         }
         HorizontalPager(
-            state = pager, modifier = Modifier.fillMaxWidth(), pageSpacing = 16.dp, beyondBoundsPageCount = 1,
+            state = pager, modifier = Modifier.fillMaxWidth(), pageSpacing = 16.dp, beyondBoundsPageCount = 2,
             verticalAlignment = Alignment.Top,
         ) { page ->
             val py = BASE_Y + page / 12; val pm = page % 12 + 1
-            val cells = remember(py, pm, monFirst, hv) { Almanac.monthGrid(py, pm, monFirst) }
+            val cells = remember(py, pm, monFirst, hv) { Almanac.monthGrid(py, pm, monFirst, hv) }
             Column(
                 Modifier.graphicsLayer {
                     // 离开中心的一页稍微淡出，翻页更柔和
@@ -117,14 +137,14 @@ fun MonthCalendar(
                 }
             }
         }
-        if (!viewingToday || sel != today) {
-            Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    "回到今天", fontSize = 13.sp, color = t.acC,
-                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).border(1.dp, t.lnC, RoundedCornerShape(999.dp))
-                        .tap(onToday).padding(horizontal = 16.dp, vertical = 5.dp),
-                )
-            }
+        // 按钮位置常驻（隐藏时透明且不可点），避免出现/消失时卡片高度跳动
+        val showToday = !viewingToday || sel != today
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp).graphicsLayer { alpha = if (showToday) 1f else 0f }, contentAlignment = Alignment.Center) {
+            Text(
+                "回到今天", fontSize = 13.sp, color = t.acC,
+                modifier = Modifier.clip(RoundedCornerShape(999.dp)).border(1.dp, t.lnC, RoundedCornerShape(999.dp))
+                    .then(if (showToday) Modifier.tap(onToday) else Modifier).padding(horizontal = 16.dp, vertical = 5.dp),
+            )
         }
     }
 }

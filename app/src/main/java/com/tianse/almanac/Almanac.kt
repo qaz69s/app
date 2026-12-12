@@ -64,7 +64,20 @@ object Almanac {
         return Cell(y, m, d, sub, hot, h?.let { if (it.work) "班" else "休" })
     }
 
-    fun monthGrid(y: Int, m: Int, monFirst: Boolean): List<Cell> {
+    private val gridCache = object : java.util.LinkedHashMap<String, List<Cell>>(64, .75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, List<Cell>>?) = size > 48
+    }
+    /** 月历格子带缓存：农历/节日计算较重，翻月时先查缓存，邻近月份后台预算好 */
+    fun monthGrid(y: Int, m: Int, monFirst: Boolean, hv: Int = 0): List<Cell> {
+        val k = "$y-$m-$monFirst-$hv"
+        synchronized(gridCache) { gridCache[k] }?.let { return it }
+        val g = buildGrid(y, m, monFirst)
+        synchronized(gridCache) { gridCache[k] = g }
+        return g
+    }
+    fun hasGrid(y: Int, m: Int, monFirst: Boolean, hv: Int) = synchronized(gridCache) { gridCache.containsKey("$y-$m-$monFirst-$hv") }
+
+    private fun buildGrid(y: Int, m: Int, monFirst: Boolean): List<Cell> {
         val first = Ymd(y, m, 1).dayOfWeek()
         val lead = if (monFirst) (first + 6) % 7 else first
         val start = Ymd(y, m, 1).plusDays(-lead)
