@@ -16,7 +16,8 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Build release
-        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+        # Maven Central 偶尔返回 429，失败后等一会儿重试一次
+        run: chmod +x gradlew && (./gradlew assembleRelease --no-daemon || (sleep 60 && ./gradlew assembleRelease --no-daemon))
       - name: Version
         id: v
         run: |
