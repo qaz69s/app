@@ -151,7 +151,7 @@ fun RadarScreen(lat: Double, lon: Double, name: String, onClose: () -> Unit) {
         while (true) { delay(800); idx = (idx + 1) % frames.size }
     }
 
-    Column(Modifier.fillMaxSize().background(bg).clickable(enabled = false) {}) {
+    Column(Modifier.fillMaxSize().background(bg).blockTouches()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(38.dp).clip(CircleShape).background(chip).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
                 WIcon("back", fg, 18.dp, animate = false)

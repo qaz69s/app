@@ -44,7 +44,7 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, ensureNotifPermission
     var rainMsg by remember { mutableStateOf("") }
 
     Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(p.bg1, p.bg2))).clickable(enabled = false) {}
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(p.bg1, p.bg2))).blockTouches()
             .statusBarsPadding().navigationBarsPadding().imePadding()
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {

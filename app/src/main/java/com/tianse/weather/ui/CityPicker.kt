@@ -58,7 +58,7 @@ fun CityPickerScreen(vm: MainViewModel, onClose: () -> Unit, onLocate: () -> Uni
     }
 
     Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(p.bg1, p.bg2))).clickable(enabled = false) {}
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(p.bg1, p.bg2))).blockTouches()
             .statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 16.dp)
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {

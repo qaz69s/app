@@ -81,3 +81,6 @@ fun Modifier.clickableColumns(n: Int, onPick: (Int) -> Unit): Modifier = this.th
         detectTapGestures { o -> if (n > 0) onPick((o.x / size.width * n).toInt().coerceIn(0, n - 1)) }
     }
 )
+
+/** 全屏浮层用：拦住点击不穿透到下层，又不像 clickable(enabled=false) 那样把子项标成禁用、抢焦点。 */
+fun Modifier.blockTouches(): Modifier = this.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
