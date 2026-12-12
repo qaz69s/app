@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">天色天气</string>
+    <string name="widget_desc">此刻温度、天气和今日最高最低温</string>
+    <string name="widget_desc_large">此刻天气加未来 12 小时温度曲线</string>
+    <string name="widget_desc_wide">一行看完此刻天气</string>
+</resources>
