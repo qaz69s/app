@@ -92,9 +92,11 @@ fun AlmanacApp(resumeTick: Int, onBars: (Boolean) -> Unit) {
 
     fun pick(y: Int, m: Int, d: Int) {
         val k = Almanac.key(y, m, d)
-        if (k == sel.key) return
-        dayDir = if (k > sel.key) 1 else -1
-        sel = Ymd(y, m, d)
+        // 同一天也要把月历翻回所在月份（选中今天、月历翻到别的月时点"回到今天"）
+        if (k != sel.key) {
+            dayDir = if (k > sel.key) 1 else -1
+            sel = Ymd(y, m, d)
+        }
         if (y != view.first || m != view.second) {
             monthDir = if (y * 12 + m > view.first * 12 + view.second) 1 else -1
             view = y to m
