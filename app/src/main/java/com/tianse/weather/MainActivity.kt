@@ -24,11 +24,29 @@ class MainActivity : ComponentActivity() {
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             window.isNavigationBarContrastEnforced = false
         }
+        requestHighRefreshRate()
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 TianseApp(vm)
             }
         }
+    }
+
+    /** 申请屏幕最高刷新率（如 120Hz）：在当前分辨率的显示模式里选刷新率最高的一个。 */
+    private fun requestHighRefreshRate() {
+        try {
+            @Suppress("DEPRECATION")
+            val d = if (android.os.Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay
+            d ?: return
+            val cur = d.mode
+            val best = d.supportedModes
+                .filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
+                .maxByOrNull { it.refreshRate } ?: return
+            val lp = window.attributes
+            lp.preferredDisplayModeId = best.modeId
+            lp.preferredRefreshRate = best.refreshRate
+            window.attributes = lp
+        } catch (_: Exception) {}
     }
 
     override fun onResume() {

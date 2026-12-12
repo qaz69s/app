@@ -55,7 +55,7 @@ fun DayInfoCard(c: CityWeather) {
     val term = line?.term
     val shown by animateIntAsState(c.temp, if (fx) tween(700) else tween(0), label = "temp")
     val phase = c.sky?.phase?.takeIf { it == "黄金时刻" || it == "蓝调时刻" }
-    Column(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (line != null) {
             Row(horizontalArrangement = Arrangement.Center) {
                 T(line.text, 13.sp, p.mu)
@@ -86,7 +86,7 @@ fun DayInfoCard(c: CityWeather) {
             c.vsYesterday?.let { Chip(it) }
             if (phase != null) Chip("此刻 · $phase", bg = Color(255, 190, 120, 71))
         }
-        T(c.tip, 14.sp, p.mu, modifier = Modifier.padding(top = 16.dp, start = 8.dp, end = 8.dp), align = TextAlign.Center, lineHeight = 22.sp)
+        T(c.tip, 14.sp, p.mu, modifier = Modifier.padding(top = 10.dp, start = 8.dp, end = 8.dp), align = TextAlign.Center, lineHeight = 20.sp)
         if (term != null && term.inDays == 0 && term.note.isNotEmpty()) {
             T("${term.name} · ${term.note}", 13.sp, p.ac, modifier = Modifier.padding(top = 8.dp))
         }
@@ -142,7 +142,7 @@ fun MinutelyRainCard(c: CityWeather) {
         CardTitle("短时降水 · 未来 2 小时")
         c.rainSrc?.let { T(it + (c.rainSlots?.let { s -> " · 每 $s 分钟" } ?: ""), 11.sp, p.mu, modifier = Modifier.padding(bottom = 6.dp).offset(y = (-4).dp)) }
         c.rainText?.let { T(it, 16.sp, weight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp)) }
-        Row(Modifier.fillMaxWidth().height(56.dp), horizontalArrangement = Arrangement.spacedBy(if (dense) 2.dp else 5.dp), verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.fillMaxWidth().height(32.dp), horizontalArrangement = Arrangement.spacedBy(if (dense) 2.dp else 5.dp), verticalAlignment = Alignment.Bottom) {
             bars.forEach { v ->
                 Box(
                     Modifier.weight(1f).fillMaxHeight(v / 100f * k + 0.0001f)
@@ -343,7 +343,7 @@ fun DailyForecastCard(c: CityWeather, mode: String, onMode: (String) -> Unit) {
                 val open = sel == i
                 Column {
                     Row(
-                        Modifier.fillMaxWidth().clickable { sel = if (open) null else i }.padding(vertical = 10.dp),
+                        Modifier.fillMaxWidth().clickable { sel = if (open) null else i }.padding(vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.width(52.dp)) {
@@ -542,7 +542,7 @@ fun LifeIndexCard(c: CityWeather) {
         Grid(c.life, 4, 6.dp) { y ->
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (sel == y.key) p.ln else Color.Transparent)
-                    .clickable { sel = if (sel == y.key) null else y.key }.padding(vertical = 10.dp, horizontal = 2.dp),
+                    .clickable { sel = if (sel == y.key) null else y.key }.padding(vertical = 6.dp, horizontal = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 T(y.name, 12.sp, p.mu)
@@ -576,9 +576,9 @@ fun NowDetailsCard(c: CityWeather) {
     WCard {
         CardTitle("此刻详情")
         Grid(c.stats, 2, 8.dp) { a ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.ln).padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.ln).padding(horizontal = 12.dp, vertical = 8.dp)) {
                 T(a.label, 12.sp, p.mu)
-                T(a.value, 22.sp, weight = FontWeight.Medium, mono = true, modifier = Modifier.padding(top = 2.dp))
+                T(a.value, 20.sp, weight = FontWeight.Medium, mono = true, modifier = Modifier.padding(top = 2.dp))
                 T(a.note, 12.sp, p.mu, modifier = Modifier.padding(top = 2.dp), maxLines = 1)
             }
         }
@@ -625,7 +625,7 @@ fun SkyColorCard(c: CityWeather) {
         }
         Column(Modifier.padding(top = 10.dp)) {
             listOf("清晨蓝调" to a.blueAm, "清晨黄金时刻" to a.goldenAm, "傍晚黄金时刻" to a.goldenPm, "傍晚蓝调" to a.bluePm).forEach { (k, v) ->
-                if (v != null) Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) { T(k, 13.sp, p.mu); Spacer(Modifier.weight(1f)); T(v, 13.sp, mono = true) }
+                if (v != null) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) { T(k, 13.sp, p.mu); Spacer(Modifier.weight(1f)); T(v, 13.sp, mono = true) }
             }
         }
         T("火烧云指数由中高云量、低云、降水和能见度估算,适合拍照参考。", 11.sp, p.mu, modifier = Modifier.padding(top = 6.dp), lineHeight = 16.sp)
@@ -676,7 +676,7 @@ fun SunMoonCard(c: CityWeather) {
         }
         Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(1.dp).background(p.ln))
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            Column(Modifier.weight(1f).padding(top = 12.dp, bottom = 12.dp, end = 12.dp)) {
+            Column(Modifier.weight(1f).padding(top = 10.dp, bottom = 4.dp, end = 12.dp)) {
                 T("紫外线(今日最高)", 12.sp, p.mu)
                 Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
                     T(if (a.uv == Math.floor(a.uv)) "${a.uv.toInt()}" else "${a.uv}", 22.sp)
@@ -692,7 +692,7 @@ fun SunMoonCard(c: CityWeather) {
                 }
             }
             Box(Modifier.width(1.dp).fillMaxHeight().background(p.ln))
-            Row(Modifier.weight(1f).padding(top = 12.dp, bottom = 12.dp, start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).padding(top = 10.dp, bottom = 4.dp, start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 MoonGlyph(a.moonAge, p.ln)
                 Spacer(Modifier.width(10.dp))
                 Column {

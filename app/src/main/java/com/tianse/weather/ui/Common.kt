@@ -25,7 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 
-val Mono = FontFamily.Monospace
+val Mono: FontFamily? = null  // 数字用等宽数字特性(tnum)，不再用等宽字体
 
 @Composable
 fun T(
@@ -41,22 +41,23 @@ fun T(
 ) {
     Text(
         text, modifier = modifier, color = color, fontSize = size, fontWeight = weight,
-        fontFamily = if (mono) Mono else null, textAlign = align, maxLines = maxLines,
+        fontFamily = null, textAlign = align, maxLines = maxLines,
         overflow = TextOverflow.Ellipsis, lineHeight = lineHeight,
+        style = if (mono) androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum") else androidx.compose.ui.text.TextStyle.Default,
     )
 }
 
 @Composable
 fun WCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val p = LocalPalette.current
-    var m = modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.card)
+    var m = modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.card)
     if (onClick != null) m = m.clickable(onClick = onClick)
-    Column(m.padding(horizontal = 16.dp, vertical = 14.dp), content = content)
+    Column(m.padding(horizontal = 14.dp, vertical = 12.dp), content = content)
 }
 
 @Composable
 fun CardTitle(text: String) {
-    T(text, 13.sp, LocalPalette.current.mu, FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp))
+    T(text, 13.sp, LocalPalette.current.mu, FontWeight.Medium, modifier = Modifier.padding(bottom = 6.dp))
 }
 
 @Composable
