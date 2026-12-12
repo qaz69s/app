@@ -151,17 +151,8 @@ fun TianseApp(vm: MainViewModel) {
                 }
             }
 
-            Column(Modifier.fillMaxSize()) {
-                TopBar(
-                    city = cur, weather = w, favs = favs, scrolled = scrolled,
-                    onPicker = { overlay = "picker" }, menu = menu, onMenu = { menu = it },
-                    onShare = {
-                        val cw = w
-                        if (cw == null) vm.showToast("天气还没加载好")
-                        else scope.launch { if (!ShareCard.share(ctx, cw, target)) vm.showToast("分享失败,再试一次") }
-                    },
-                    onSettings = { overlay = "settings" },
-                )
+            // 顶栏浮在内容上方：顶栏变化不再改变列表高度，避免整页（尤其底部）跳动闪烁
+            Box(Modifier.fillMaxSize()) {
                 if (favs.isEmpty() || cur == null) {
                     EmptyState(vm.locating, onLocate = { requestLocate(false) }, onAdd = { overlay = "picker" })
                 } else {
@@ -193,6 +184,17 @@ fun TianseApp(vm: MainViewModel) {
                 }
             }
 
+                TopBar(
+                    city = cur, weather = w, favs = favs, scrolled = scrolled,
+                    onPicker = { overlay = "picker" }, menu = menu, onMenu = { menu = it },
+                    onShare = {
+                        val cw = w
+                        if (cw == null) vm.showToast("天气还没加载好")
+                        else scope.launch { if (!ShareCard.share(ctx, cw, target)) vm.showToast("分享失败,再试一次") }
+                    },
+                    onSettings = { overlay = "settings" },
+                )
+
             // Toast
             val toast = vm.toast
             AnimatedVisibility(toast != null, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 32.dp), enter = fadeIn(), exit = fadeOut()) {
@@ -218,6 +220,8 @@ fun TianseApp(vm: MainViewModel) {
 fun displayName(c: City): String =
     if (c.loc && c.district.isNotEmpty()) c.district.split(Regex("\\s*·\\s*"))[0] else c.name
 
+private val TOP_BAR_H = 60.dp
+
 @Composable
 private fun TopBar(
     city: City?, weather: CityWeather?, favs: List<City>, scrolled: Boolean,
@@ -226,7 +230,7 @@ private fun TopBar(
     val p = LocalPalette.current
     val bg by animateColorAsState(if (scrolled) p.bg1.copy(alpha = 0.94f) else Color.Transparent, tween(300), label = "bar")
     Row(
-        Modifier.fillMaxWidth().background(bg).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().background(bg).statusBarsPadding().height(TOP_BAR_H).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onPicker), contentAlignment = Alignment.Center) {
@@ -313,7 +317,11 @@ private fun CityPage(vm: MainViewModel, city: City, state: LazyListState, onRada
     Box(Modifier.fillMaxSize().nestedScroll(pull.nestedScrollConnection)) {
         LazyColumn(
             Modifier.fillMaxSize(), state = state,
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 36.dp),
+            contentPadding = PaddingValues(
+                start = 20.dp, end = 20.dp,
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + TOP_BAR_H,
+                bottom = 36.dp,
+            ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (w != null) {
@@ -370,7 +378,7 @@ private fun CityPage(vm: MainViewModel, city: City, state: LazyListState, onRada
             }
         }
         if (pull.isRefreshing || pull.progress > 0f) {
-            PullToRefreshContainer(pull, Modifier.align(Alignment.TopCenter), containerColor = p.bg2, contentColor = p.ac)
+            PullToRefreshContainer(pull, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = TOP_BAR_H), containerColor = p.bg2, contentColor = p.ac)
         }
     }
 }

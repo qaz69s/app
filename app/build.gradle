@@ -11,16 +11,26 @@ android {
         applicationId 'com.tianse.weather'
         minSdk 24
         targetSdk 34
-        versionCode 27
-        versionName '2.0.8'
+        versionCode 28
+        versionName '2.0.9'
         resourceConfigurations += ['zh', 'en']
+    }
+
+    signingConfigs {
+        // 固定签名：本地和 GitHub Actions 出的包签名一致，可以直接覆盖安装
+        tianse {
+            storeFile file('signing.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
     }
 
     buildTypes {
         release {
             // 正式构建：关闭 debuggable、开启 R8，Compose 滚动会流畅很多。先用 debug 签名，便于覆盖安装
             minifyEnabled true
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.tianse
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
