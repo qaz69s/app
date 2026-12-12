@@ -224,7 +224,7 @@ private fun TopBar(
     onPicker: () -> Unit, menu: Boolean, onMenu: (Boolean) -> Unit, onShare: () -> Unit, onSettings: () -> Unit,
 ) {
     val p = LocalPalette.current
-    val bg by animateColorAsState(if (scrolled) p.bg1 else Color.Transparent, tween(250), label = "bar")
+    val bg by animateColorAsState(if (scrolled) p.bg1.copy(alpha = 0.94f) else Color.Transparent, tween(300), label = "bar")
     Row(
         Modifier.fillMaxWidth().background(bg).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -245,13 +245,18 @@ private fun TopBar(
                 }
                 T(city?.let { displayName(it) } ?: "天色天气", 19.sp, weight = FontWeight.SemiBold, maxLines = 1)
             }
-            if (scrolled && weather != null) {
-                T("${weather.temp}° · ${weather.cond} · ${weather.hi}°/${weather.lo}°", 12.sp, p.mu, modifier = Modifier.padding(top = 2.dp).height(14.dp), maxLines = 1)
-            } else {
-                Row(Modifier.padding(top = 6.dp).height(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    if (favs.size > 1) favs.forEach { f ->
-                        val on = f.id == city?.id
-                        Box(Modifier.width(if (on) 12.dp else 5.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(if (on) p.tx else p.ln))
+            // 第二行固定高度：切换时顶栏高度不变，避免列表位移导致来回触发而闪烁
+            Box(Modifier.padding(top = 3.dp).height(15.dp), contentAlignment = Alignment.Center) {
+                androidx.compose.animation.Crossfade(scrolled && weather != null, animationSpec = tween(200), label = "sub") { sub ->
+                    if (sub && weather != null) {
+                        T("${weather.temp}° · ${weather.cond} · ${weather.hi}°/${weather.lo}°", 12.sp, p.mu, maxLines = 1)
+                    } else {
+                        Row(Modifier.height(15.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (favs.size > 1) favs.forEach { f ->
+                                val on = f.id == city?.id
+                                Box(Modifier.width(if (on) 12.dp else 5.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(if (on) p.tx else p.ln))
+                            }
+                        }
                     }
                 }
             }
