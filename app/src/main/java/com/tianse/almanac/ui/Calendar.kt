@@ -39,46 +39,41 @@ import androidx.compose.ui.unit.sp
 import com.tianse.almanac.Almanac
 import com.tianse.almanac.Palette
 import kotlin.math.abs
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 
-/** 月历卡片：左右滑动或 ‹ › 翻月，点标题打开"查日子"，点日期切换当天，休 / 班角标 */
+/** 月历卡片：左右滑动（跟手分页）或 ‹ › 翻月，点标题打开"查日子"，点日期切换当天，休 / 班角标 */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MonthCalendar(
     y: Int, m: Int, sel: String, today: String, t: Palette, monFirst: Boolean, holiday: Boolean, hv: Int, dir: Int, fx: Boolean,
     onTitle: () -> Unit, onPick: (Int, Int, Int) -> Unit, onMonth: (Int) -> Unit, onToday: () -> Unit,
 ) {
-    val cells = remember(y, m, monFirst, hv) { Almanac.monthGrid(y, m, monFirst) }
     val order = if (monFirst) listOf(1, 2, 3, 4, 5, 6, 0) else listOf(0, 1, 2, 3, 4, 5, 6)
     val viewingToday = today.startsWith("$y-${Almanac.pad(m)}")
-    val density = LocalDensity.current
-    var drag by remember { mutableFloatStateOf(0f) }
-    val dragShown by animateFloatAsState(drag, if (drag == 0f) tween(200) else tween(0), label = "drag")
+    val target = (y - BASE_Y) * 12 + (m - 1)
+    val pager = rememberPagerState(initialPage = target) { PAGES }
     val onMonthNow by rememberUpdatedState(onMonth)
+    val targetNow by rememberUpdatedState(target)
+    val scope = rememberCoroutineScope()
 
-    // 翻月动画：从 dir 方向 40dp 处淡入（原版 tsmonth）
-    val enter = remember("$y-$m") { Animatable(if (fx) .5f else 1f) }
-    LaunchedEffect("$y-$m") { if (fx) enter.animateTo(1f, tween(220)) }
+    // 外部改了月份（箭头、查日子、回到今天）→ 翻到那一页
+    LaunchedEffect(target) {
+        if (pager.currentPage != target && !pager.isScrollInProgress) {
+            if (fx && abs(pager.currentPage - target) <= 2) pager.animateScrollToPage(target, animationSpec = tween(320, easing = EaseOutCubic))
+            else pager.scrollToPage(target)
+        }
+    }
+    // 手指翻页停下 → 同步月份
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.collect { p -> if (p != targetNow) onMonthNow(p - targetNow) }
+    }
 
-    Column(
-        Modifier.pointerInput(Unit) {
-            // 只观察不消费：横向拖动跟手，松手超过 50dp 翻月；纵向滚动不受影响
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                val sx = down.position.x; val sy = down.position.y
-                var lx = sx; var ly = sy
-                while (true) {
-                    val ev = awaitPointerEvent(PointerEventPass.Initial)
-                    val c = ev.changes.firstOrNull { it.id == down.id } ?: break
-                    lx = c.position.x; ly = c.position.y
-                    val dx = lx - sx; val dy = ly - sy
-                    if (abs(dx) > abs(dy)) drag = (dx * 0.5f / density.density).coerceIn(-80f, 80f)
-                    if (!c.pressed) break
-                }
-                drag = 0f
-                val dx = (lx - sx) / density.density; val dy = (ly - sy) / density.density
-                if (abs(dx) > 50 && abs(dx) > abs(dy) * 1.4f) onMonthNow(if (dx < 0) 1 else -1)
-            }
-        },
-    ) {
+    Column {
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(34.dp, 30.dp).clip(RoundedCornerShape(10.dp)).tap { onMonth(-1) }, contentAlignment = Alignment.Center) {
                 Text("‹", fontSize = 20.sp, lineHeight = 20.sp, color = t.txC)
@@ -98,18 +93,26 @@ fun MonthCalendar(
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (d in order) Text(Almanac.WEEK[d], fontSize = 12.sp, color = t.muC, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
         }
-        Column(
-            Modifier.graphicsLayer {
-                translationX = dragShown * density.density + (1 - enter.value) * 2 * dir * 24.dp.toPx()
-                alpha = enter.value.coerceIn(0f, 1f)
-            },
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            for (row in cells.chunked(7)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (c in row) {
-                    val k = Almanac.key(c.y, c.m, c.d)
-                    Box(Modifier.weight(1f)) {
-                        DayCell(c, t, k == sel, k == today, holiday, fx) { onPick(c.y, c.m, c.d) }
+        HorizontalPager(
+            state = pager, modifier = Modifier.fillMaxWidth(), pageSpacing = 16.dp, beyondBoundsPageCount = 1,
+            verticalAlignment = Alignment.Top,
+        ) { page ->
+            val py = BASE_Y + page / 12; val pm = page % 12 + 1
+            val cells = remember(py, pm, monFirst, hv) { Almanac.monthGrid(py, pm, monFirst) }
+            Column(
+                Modifier.graphicsLayer {
+                    // 离开中心的一页稍微淡出，翻页更柔和
+                    val off = abs((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
+                    alpha = 1f - off * .5f
+                },
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                for (row in cells.chunked(7)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (c in row) {
+                        val k = Almanac.key(c.y, c.m, c.d)
+                        Box(Modifier.weight(1f)) {
+                            DayCell(c, t, k == sel, k == today, holiday, fx) { onPick(c.y, c.m, c.d) }
+                        }
                     }
                 }
             }
@@ -125,3 +128,6 @@ fun MonthCalendar(
         }
     }
 }
+
+private const val BASE_Y = 1900
+private const val PAGES = (2100 - BASE_Y + 1) * 12
