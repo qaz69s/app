@@ -11,14 +11,16 @@ android {
         applicationId 'com.tianse.weather'
         minSdk 24
         targetSdk 34
-        versionCode 20
-        versionName '2.0.1'
+        versionCode 21
+        versionName '2.0.2'
         resourceConfigurations += ['zh', 'en']
     }
 
     buildTypes {
         release {
-            minifyEnabled false
+            // 正式构建：关闭 debuggable、开启 R8，Compose 滚动会流畅很多。先用 debug 签名，便于覆盖安装
+            minifyEnabled true
+            signingConfig signingConfigs.debug
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

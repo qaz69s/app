@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import kotlin.math.PI
@@ -50,6 +51,8 @@ private fun ParticleBackdrop(kind: String, modifier: Modifier) {
     }
     var frame by remember { mutableLongStateOf(0L) }
     var t by remember { mutableFloatStateOf(0f) }
+    // 每帧步长按 60fps 归一化，120Hz 下速度不变
+    val step = remember { floatArrayOf(1f) }
     // 流星
     val meteor = remember { floatArrayOf(0f, 0f, 0f, 4f + Random.nextFloat() * 6f) } // x, y, life, next
     LaunchedEffect(kind) {
@@ -58,12 +61,14 @@ private fun ParticleBackdrop(kind: String, modifier: Modifier) {
             withFrameNanos { now ->
                 val dt = if (last == 0L) 0.016f else ((now - last) / 1e9f).coerceAtMost(0.05f)
                 last = now
-                t += 0.02f * (dt / 0.016f)
+                step[0] = dt / 0.016f
+                t += 0.02f * step[0]
                 frame = now
             }
         }
     }
-    Canvas(modifier.fillMaxSize()) {
+    Canvas(modifier.fillMaxSize().graphicsLayer()) {
+        val f = step[0]
         @Suppress("UNUSED_EXPRESSION") frame
         val w = size.width / density
         val h = size.height / density
@@ -74,7 +79,7 @@ private fun ParticleBackdrop(kind: String, modifier: Modifier) {
                 val a = p.o * (0.45f + 0.55f * sin(t * (0.6f + p.v / 12f) + p.s * 7f))
                 drawCircle(Color(238, 240, 248).copy(alpha = max(0f, a).coerceAtMost(1f)), (0.5f + (p.s % 1.2f)) * k, Offset(p.x * k, (p.y % (h * 0.65f)) * k))
             }
-            meteor[3] -= 0.016f
+            meteor[3] -= 0.016f * f
             if (meteor[3] <= 0 && meteor[2] <= 0) {
                 meteor[0] = w * (0.3f + Random.nextFloat() * 0.7f); meteor[1] = h * Random.nextFloat() * 0.3f
                 meteor[2] = 1f; meteor[3] = 7f + Random.nextFloat() * 9f
@@ -85,7 +90,7 @@ private fun ParticleBackdrop(kind: String, modifier: Modifier) {
                     Brush.linearGradient(listOf(Color(255, 240, 210).copy(alpha = meteor[2]), Color.Transparent), Offset(x, y), Offset(x + 90 * k, y - 40.5f * k)),
                     Offset(x, y), Offset(x + 90 * k, y - 40.5f * k), 1.6f * k,
                 )
-                meteor[0] -= 9f; meteor[1] += 4f; meteor[2] -= 0.025f
+                meteor[0] -= 9f * f; meteor[1] += 4f * f; meteor[2] -= 0.025f * f
             }
             return@Canvas
         }
@@ -93,16 +98,16 @@ private fun ParticleBackdrop(kind: String, modifier: Modifier) {
             when (kind) {
                 "rain" -> {
                     drawLine(Color(190, 225, 240).copy(alpha = p.o), Offset(p.x * k, p.y * k), Offset((p.x - 2) * k, (p.y + p.s) * k), 1.1f * k)
-                    p.y += p.v; p.x -= 0.6f
+                    p.y += p.v * f; p.x -= 0.6f * f
                 }
                 "snow" -> {
                     drawCircle(Color(90, 130, 180).copy(alpha = (p.o + 0.15f).coerceAtMost(1f)), p.s * k, Offset((p.x + sin(t + p.y / 40f) * 8f) * k, p.y * k))
-                    p.y += p.v
+                    p.y += p.v * f
                 }
                 "wind" -> {
                     val path = Path().apply { moveTo(p.x * k, p.y * k); quadraticBezierTo((p.x + p.s / 2) * k, (p.y - 6) * k, (p.x + p.s) * k, p.y * k) }
                     drawPath(path, Color(160, 235, 215).copy(alpha = p.o * 0.7f), style = Stroke(1.3f * k))
-                    p.x += p.v
+                    p.x += p.v * f
                 }
             }
             if (p.y > h + 20) { p.y = -20f; p.x = Random.nextFloat() * w }
