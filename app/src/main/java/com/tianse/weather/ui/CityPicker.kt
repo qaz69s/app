@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +38,11 @@ fun CityPickerScreen(vm: MainViewModel, onClose: () -> Unit, onLocate: () -> Uni
     var state by remember { mutableStateOf("idle") }
     var editing by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
+    val kb = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        delay(250)  // 等进场动画
+        runCatching { focus.requestFocus(); kb?.show() }
+    }
 
     LaunchedEffect(q) {
         val t = q.trim()
@@ -55,24 +62,31 @@ fun CityPickerScreen(vm: MainViewModel, onClose: () -> Unit, onLocate: () -> Uni
             .statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 16.dp)
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(p.ln).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                if (q.isEmpty()) T("搜索城市", 16.sp, p.mu)
-                BasicTextField(
-                    q, { q = it }, singleLine = true,
-                    textStyle = TextStyle(color = p.tx, fontSize = 16.sp),
-                    cursorBrush = SolidColor(p.ac),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                )
-            }
-            T("取消", 15.sp, p.mu, modifier = Modifier.clickable { q = ""; editing = false; onClose() }.padding(horizontal = 10.dp, vertical = 6.dp))
+            BasicTextField(
+                q, { q = it }, singleLine = true,
+                textStyle = TextStyle(color = p.tx, fontSize = 16.sp),
+                cursorBrush = SolidColor(p.ac),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { kb?.hide() }),
+                modifier = Modifier.weight(1f).focusRequester(focus),
+                decorationBox = { inner ->
+                    Box(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.ln).padding(horizontal = 14.dp, vertical = 12.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        if (q.isEmpty()) T("搜索城市", 16.sp, p.mu)
+                        inner()
+                    }
+                },
+            )
+            T("取消", 15.sp, p.mu, modifier = Modifier.clickable { q = ""; editing = false; kb?.hide(); onClose() }.padding(horizontal = 10.dp, vertical = 6.dp))
         }
         val t = q.trim()
         if (t.isNotEmpty()) {
             if (state != "idle") T(if (state == "loading") "搜索中…" else "网络异常", 13.sp, p.mu, modifier = Modifier.padding(top = 12.dp))
             LazyColumn(Modifier.fillMaxSize().padding(top = 8.dp)) {
                 items(results, key = { it.id }) { c ->
-                    CityRow(c, vm, showDistrict = true, onClick = { vm.addCity(c); q = ""; onClose() })
+                    CityRow(c, vm, showDistrict = true, onClick = { kb?.hide(); vm.addCity(c); q = ""; onClose() })
                 }
                 if (state == "idle" && results.isEmpty()) item { T("没有找到「$t」", 14.sp, p.mu, modifier = Modifier.padding(vertical = 24.dp)) }
             }
