@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">天色黄历</string>
+    <string name="widget_desc">今日农历、干支与宜忌</string>
+    <string name="widget_desc_small">今日农历与宜忌</string>
+</resources>
