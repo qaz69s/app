@@ -3,6 +3,8 @@ on:
   push:
     branches: [jumprope-test]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -20,3 +22,9 @@ jobs:
         with:
           name: shots
           path: app/build/shots
+      - name: Push shots
+        if: always()
+        run: |
+          cd app/build/shots && git init -q -b shots && git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm shots
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots
