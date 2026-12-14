@@ -153,9 +153,7 @@ private fun Reading(deg: Float, face: Int) {
             "${FS.DIR[FS.dir8(deg)]} · 坐${FS.MOUNTAINS[sit]}向${FS.MOUNTAINS[face]}",
             color = Gold, fontSize = 20.sp, fontFamily = Serif,
         )
-        if (note != null) {
-            Text(note, color = if (note.endsWith("空亡")) Red else Muted, fontSize = 13.sp)
-        }
+        Text(note ?: " ", color = if (note?.endsWith("空亡") == true) Red else Muted, fontSize = 13.sp)
     }
 }
 
