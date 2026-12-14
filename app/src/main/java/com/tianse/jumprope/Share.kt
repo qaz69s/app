@@ -111,7 +111,7 @@ object Share {
         }
 
         // 计数环
-        val cx = w / 2; val cy = 590f; val rr = 270f; val sw = 34f
+        val cx = w / 2; val cy = 560f; val rr = 270f; val sw = 34f
         val ring = RectF(cx - rr, cy - rr, cx + rr, cy + rr)
         c.drawArc(ring, 0f, 360f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE; strokeWidth = sw; color = Color.argb(40, 255, 255, 255)
@@ -148,7 +148,7 @@ object Share {
         }
         val tw = (w - 160f - 30f) / 2; val th = 150f
         items.forEachIndexed { i, (k, v) ->
-            val x = 80f + (i % 2) * (tw + 30f); val y = 930f + (i / 2) * (th + 24f)
+            val x = 80f + (i % 2) * (tw + 30f); val y = 880f + (i / 2) * (th + 24f)
             val rect = RectF(x, y, x + tw, y + th)
             c.drawRoundRect(rect, 32f, 32f, tile); c.drawRoundRect(rect, 32f, 32f, edge)
             c.drawText(k, x + 36f, y + 56f, p(32f, dim))
@@ -156,7 +156,7 @@ object Share {
         }
 
         // 近 7 天
-        val top = 1290f; val bh = 70f
+        val top = 1372f; val bh = 66f
         val mx = (info.week.maxOrNull() ?: 0).coerceAtLeast(1)
         val bw = 40f; val gap = (w - 160f - 7 * bw) / 6
         info.week.forEachIndexed { i, n ->
@@ -166,11 +166,11 @@ object Share {
                 color = if (i == 6) gold else Color.argb(if (n > 0) 120 else 40, 255, 213, 138)
             })
         }
-        c.drawText("近 7 天", 80f, top - bh - 22f, p(28f, dim))
-        c.drawText("连续打卡 ${info.streak} 天 · 今日 ${info.today} 次", w - 80f, top - bh - 22f,
-            p(28f, mint, false, Paint.Align.RIGHT))
+        c.drawText("近 7 天", 80f, top - bh - 24f, p(30f, dim))
+        c.drawText("连续打卡 ${info.streak} 天 · 今日 ${info.today} 次", w - 80f, top - bh - 24f,
+            p(30f, mint, false, Paint.Align.RIGHT))
 
-        c.drawText("每天跳一跳 · 天色跳绳", cx, h - 50f, p(28f, Color.argb(140, 163, 171, 211), false, Paint.Align.CENTER))
+        c.drawText("每天跳一跳 · 天色跳绳", cx, h - 22f, p(28f, Color.argb(140, 163, 171, 211), false, Paint.Align.CENTER))
         return b
     }
 }

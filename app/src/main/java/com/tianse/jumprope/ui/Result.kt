@@ -53,9 +53,10 @@ fun ResultSheet(r: Record, newBest: Boolean, records: List<Record>, onClose: () 
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xF00A0D24))
+            .background(Bg0)
             .clickable(remember { MutableInteractionSource() }, null) {},
     ) {
+        Backdrop()
         Column(
             Modifier
                 .fillMaxSize()
