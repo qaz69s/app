@@ -1,6 +1,17 @@
 package com.tianse.jumprope.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.view.HapticFeedbackConstants
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.core.content.ContextCompat
+import com.tianse.jumprope.Crash
+import com.tianse.jumprope.PoseJump
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -85,7 +96,24 @@ fun JumpApp(c: Counter, sensor: JumpSensor, store: Store) {
     var records by remember { mutableStateOf(store.load()) }
     var mode by remember { mutableIntStateOf(store.mode.coerceIn(0, MODES.size - 1)) }
     var sens by remember { mutableIntStateOf(store.sens.coerceIn(0, 2)) }
-    var manual by remember { mutableStateOf(store.manual || !sensor.available) }
+    var method by remember {
+        mutableIntStateOf(store.method.coerceIn(0, 2).let { if (it == 0 && !sensor.available) 1 else it })
+    }
+    val manual = method == 1
+    val camMode = method == 2
+    var front by remember { mutableStateOf(store.front) }
+    var hasCam by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+    }
+    val askCam = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        hasCam = ok
+        if (ok) { method = 2; store.method = 2 }
+    }
+    val pose = remember { PoseJump() }
+    var seen by remember { mutableStateOf(false) }
+    var camErr by remember { mutableStateOf<String?>(null) }
+    var crash by remember { mutableStateOf(Crash.take(ctx)) }
+    val clip = LocalClipboardManager.current
     var last by remember { mutableStateOf<Record?>(null) }
     var toDelete by remember { mutableStateOf<Record?>(null) }
     val limit = MODES[mode]
@@ -119,7 +147,7 @@ fun JumpApp(c: Counter, sensor: JumpSensor, store: Store) {
                 c.resume(); c.phase = Phase.Running
             }
             Phase.Running -> {
-                if (!manual) sensor.start()
+                if (method == 0) sensor.start()
                 while (true) {
                     delay(50); c.tick()
                     if (limit > 0 && c.elapsedMs >= limit * 1000L) {
@@ -136,7 +164,7 @@ fun JumpApp(c: Counter, sensor: JumpSensor, store: Store) {
         if (c.count > 0 && c.count % 100 == 0) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
     }
 
-    fun start() { c.reset(); last = null; c.phase = Phase.Ready }
+    fun start() { c.reset(); pose.reset(); last = null; c.phase = Phase.Ready }
 
     Column(
         Modifier
@@ -154,8 +182,43 @@ fun JumpApp(c: Counter, sensor: JumpSensor, store: Store) {
 
         Spacer(Modifier.height(16.dp))
 
-        // 计数环
         val running = c.phase == Phase.Running
+        if (camMode && hasCam) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(3f / 4f)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Panel),
+            ) {
+                CameraView(
+                    front = front, pose = pose,
+                    onJump = { c.jump() },
+                    onVisible = { seen = it },
+                    onError = { camErr = it },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Column(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(Color(0x99000000))
+                        .padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        if (c.phase == Phase.Ready) "${c.ready}" else "${c.count}",
+                        color = if (c.phase == Phase.Ready) Gold else Ink,
+                        fontSize = 56.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace,
+                    )
+                    Text(
+                        camErr ?: if (seen) "已识别人体" else "请后退，让肩到髋完整入镜",
+                        color = if (seen && camErr == null) Gold else Red, fontSize = 13.sp,
+                    )
+                }
+            }
+        } else {
+        // 计数环
         val progress = if (limit > 0) (c.elapsedMs / (limit * 1000f)).coerceIn(0f, 1f) else 0f
         Box(
             Modifier
@@ -199,6 +262,8 @@ fun JumpApp(c: Counter, sensor: JumpSensor, store: Store) {
                     )
                 }
             }
+        }
+
         }
 
         Spacer(Modifier.height(14.dp))
@@ -259,10 +324,20 @@ fun JumpApp(c: Counter, sensor: JumpSensor, store: Store) {
                 Chips(MODE_NAME, mode) { mode = it; store.mode = it }
                 Spacer(Modifier.height(10.dp))
                 Label("计数方式")
-                Chips(listOf("感应", "手动"), if (manual) 1 else 0) {
-                    if (sensor.available) { manual = it == 1; store.manual = manual }
+                Chips(listOf("感应", "手动", "摄像头"), method) {
+                    when {
+                        it == 0 && !sensor.available -> {}
+                        it == 2 && !hasCam -> askCam.launch(Manifest.permission.CAMERA)
+                        else -> { method = it; store.method = it; camErr = null }
+                    }
                 }
-                if (!manual) {
+                if (camMode) {
+                    Spacer(Modifier.height(10.dp))
+                    Label("镜头")
+                    Chips(listOf("前置", "后置"), if (front) 0 else 1) { front = it == 0; store.front = front }
+                    Spacer(Modifier.height(8.dp))
+                    Text("手机竖放在 2–3 米外，全身或上半身入镜，光线充足。", color = Dim, fontSize = 12.sp)
+                } else if (method == 0) {
                     Spacer(Modifier.height(10.dp))
                     Label("灵敏度")
                     Chips(SENS_NAME, sens) { sens = it; store.sens = it }
@@ -316,6 +391,21 @@ fun JumpApp(c: Counter, sensor: JumpSensor, store: Store) {
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+
+    crash?.let { t ->
+        AlertDialog(
+            onDismissRequest = { crash = null },
+            title = { Text("上次异常退出") },
+            text = {
+                Text(t, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.height(260.dp).verticalScroll(rememberScrollState()))
+            },
+            confirmButton = {
+                TextButton(onClick = { clip.setText(AnnotatedString(t)); crash = null }) { Text("复制日志") }
+            },
+            dismissButton = { TextButton(onClick = { crash = null }) { Text("关闭") } },
+        )
     }
 
     toDelete?.let { d ->
@@ -404,7 +494,7 @@ private fun Btn(t: String, bg: Color, modifier: Modifier, onClick: () -> Unit) {
 
 @Composable
 private fun Chips(items: List<String>, sel: Int, onSel: (Int) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items.forEachIndexed { i, t ->
             Box(
                 Modifier

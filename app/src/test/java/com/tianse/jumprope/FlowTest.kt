@@ -15,22 +15,23 @@ import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
 
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [33])
+@Config(sdk = [33], qualifiers = "w411dp-h891dp-xxhdpi")
 class FlowTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
     private fun advance(sec: Int) {
-        repeat(sec * 10) {
-            ShadowSystemClock.advanceBy(Duration.ofMillis(100))
-            rule.mainClock.advanceTimeBy(100)
+        repeat(sec) {
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+            rule.mainClock.advanceTimeBy(1000)
         }
+        rule.mainClock.advanceTimeBy(300)
     }
 
     private fun run(mode: String, sec: Int) {
         rule.mainClock.autoAdvance = false
         rule.onNodeWithText(mode).performClick()
         rule.mainClock.advanceTimeBy(200)
-        println("AFTER_MODE " + rule.onRoot().printToString())
+        rule.onNodeWithText("剩余", substring = false).let { if (mode != "自由") it.assertExists() }
         rule.onNodeWithText("开始").performClick()
         advance(4)
         println("RUNNING " + rule.onRoot().printToString())

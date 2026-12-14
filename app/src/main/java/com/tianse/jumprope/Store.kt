@@ -21,9 +21,13 @@ class Store(ctx: Context) {
     var sens: Int
         get() = p.getInt("sens", 1)
         set(v) = p.edit().putInt("sens", v).apply()
-    var manual: Boolean
-        get() = p.getBoolean("manual", false)
-        set(v) = p.edit().putBoolean("manual", v).apply()
+    /** 计数方式 0感应 1手动 2摄像头 */
+    var method: Int
+        get() = p.getInt("method", if (p.getBoolean("manual", false)) 1 else 0)
+        set(v) = p.edit().putInt("method", v).apply()
+    var front: Boolean
+        get() = p.getBoolean("front", true)
+        set(v) = p.edit().putBoolean("front", v).apply()
 
     fun load(): List<Record> {
         val a = JSONArray(p.getString("records", "[]"))
