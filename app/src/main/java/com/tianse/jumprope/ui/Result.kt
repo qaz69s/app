@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -66,10 +67,11 @@ fun ResultSheet(r: Record, newBest: Boolean, records: List<Record>, onClose: () 
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (newBest) "🎉 新纪录！" else if (r.time > now - 60_000) "完成！" else "成绩卡",
+                if (newBest) { Ico(Ic.Star, Gold, 22.dp); Spacer(Modifier.width(6.dp)) }
+                Text(if (newBest) "新纪录！" else if (r.time > now - 60_000) "完成！" else "成绩卡",
                     color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                Text("✕", color = Dim, fontSize = 22.sp, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onClose() }.padding(8.dp))
+                Ico(Ic.Close, Dim, 40.dp, Modifier.clip(RoundedCornerShape(50)).clickable { onClose() }.padding(8.dp))
             }
             Spacer(Modifier.height(12.dp))
             Image(

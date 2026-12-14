@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -75,7 +76,7 @@ fun SectionTitle(t: String, right: String? = null) {
 
 /** 数据小块 */
 @Composable
-fun StatTile(k: String, v: String, modifier: Modifier = Modifier, accent: Color = Ink, icon: String? = null) {
+fun StatTile(k: String, v: String, modifier: Modifier = Modifier, accent: Color = Ink, icon: ImageVector? = null) {
     Column(
         modifier
             .clip(RoundedCornerShape(16.dp))
@@ -83,7 +84,10 @@ fun StatTile(k: String, v: String, modifier: Modifier = Modifier, accent: Color 
             .border(1.dp, Edge, RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp, vertical = 12.dp),
     ) {
-        androidx.compose.material3.Text((if (icon != null) "$icon " else "") + k, color = Dim, fontSize = 12.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) { Ico(icon, if (accent == Ink) Dim else accent, 14.dp); Spacer(Modifier.width(5.dp)) }
+            androidx.compose.material3.Text(k, color = Dim, fontSize = 12.sp)
+        }
         Spacer(Modifier.height(4.dp))
         androidx.compose.material3.Text(v, color = accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
@@ -135,7 +139,7 @@ fun Segmented(items: List<String>, sel: Int, onSel: (Int) -> Unit) {
 
 /** 图标 + 文字的方式卡 */
 @Composable
-fun MethodCard(icon: String, t: String, sub: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+fun MethodCard(icon: ImageVector, t: String, sub: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier
@@ -146,7 +150,7 @@ fun MethodCard(icon: String, t: String, sub: String, on: Boolean, modifier: Modi
             .padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        androidx.compose.material3.Text(icon, fontSize = 22.sp)
+        Ico(icon, if (on) Gold else Ink, 24.dp)
         Spacer(Modifier.height(4.dp))
         androidx.compose.material3.Text(t, color = if (on) Gold else Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         androidx.compose.material3.Text(sub, color = Dim, fontSize = 10.sp)
@@ -155,7 +159,7 @@ fun MethodCard(icon: String, t: String, sub: String, on: Boolean, modifier: Modi
 
 /** 圆形图标按钮 */
 @Composable
-fun RoundBtn(icon: String, label: String, primary: Boolean, size: Dp = 64.dp, onClick: () -> Unit) {
+fun RoundBtn(icon: ImageVector, label: String, primary: Boolean, size: Dp = 64.dp, onClick: () -> Unit) {
     Column(
         Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -167,7 +171,7 @@ fun RoundBtn(icon: String, label: String, primary: Boolean, size: Dp = 64.dp, on
                 .then(if (primary) Modifier.background(GoldBrush) else Modifier.background(Glass).border(1.dp, Edge, CircleShape)),
             contentAlignment = Alignment.Center,
         ) {
-            androidx.compose.material3.Text(icon, color = if (primary) Navy else Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Ico(icon, if (primary) Navy else Ink, 26.dp)
         }
         Spacer(Modifier.height(6.dp))
         androidx.compose.material3.Text(label, color = Dim, fontSize = 12.sp)

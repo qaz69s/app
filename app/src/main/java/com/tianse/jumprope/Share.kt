@@ -107,7 +107,8 @@ object Share {
             c.drawRoundRect(RectF(x, 110f, x + bw, 180f), 35f, 35f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = LinearGradient(x, 0f, x + bw, 0f, gold, amber, Shader.TileMode.CLAMP)
             })
-            c.drawText("★ 新纪录", x + bw / 2, 158f, bp)
+            c.drawText("新纪录", x + bw / 2 + 22f, 158f, bp)
+            star(c, x + 52f, 145f, 20f, bp.color)
         }
 
         // 计数环
@@ -173,6 +174,19 @@ object Share {
         c.drawText("每天跳一跳 · 天色跳绳", cx, h - 22f, p(28f, Color.argb(140, 163, 171, 211), false, Paint.Align.CENTER))
         return b
     }
+}
+
+/** 五角星 */
+private fun star(c: Canvas, cx: Float, cy: Float, r: Float, color: Int) {
+    val p = android.graphics.Path()
+    for (i in 0 until 10) {
+        val rr = if (i % 2 == 0) r else r * 0.45f
+        val a = Math.toRadians(-90.0 + i * 36.0)
+        val x = cx + (rr * cos(a)).toFloat(); val y = cy + (rr * sin(a)).toFloat()
+        if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
+    }
+    p.close()
+    c.drawPath(p, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; pathEffect = android.graphics.CornerPathEffect(3f) })
 }
 
 fun mmss(sec: Int) = "%d:%02d".format(sec / 60, sec % 60)

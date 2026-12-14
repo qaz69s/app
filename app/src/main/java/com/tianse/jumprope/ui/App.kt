@@ -190,9 +190,9 @@ fun JumpApp(c: Counter, sensor: JumpSensor, store: Store) {
                         val running = c.phase == Phase.Running
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             StatTile(if (limit > 0) "剩余" else "用时",
-                                mmss(if (limit > 0) (limit - sec).coerceAtLeast(0) else sec), Modifier.weight(1f), icon = "⏱")
-                            StatTile("当前节奏", if (running) "${c.live()}/分" else "—", Modifier.weight(1f), Gold, "⚡")
-                            StatTile("平均", if (c.pace() > 0) "${c.pace()}/分" else "—", Modifier.weight(1f), icon = "📈")
+                                mmss(if (limit > 0) (limit - sec).coerceAtLeast(0) else sec), Modifier.weight(1f), icon = Ic.Timer)
+                            StatTile("当前节奏", if (running) "${c.live()}/分" else "—", Modifier.weight(1f), Gold, Ic.Bolt)
+                            StatTile("平均", if (c.pace() > 0) "${c.pace()}/分" else "—", Modifier.weight(1f), icon = Ic.Trend)
                         }
 
                         Spacer(Modifier.height(20.dp))
@@ -200,13 +200,13 @@ fun JumpApp(c: Counter, sensor: JumpSensor, store: Store) {
                             Phase.Idle, Phase.Done -> Btn("开始跳绳", true, Modifier.fillMaxWidth()) { start() }
                             Phase.Ready -> Btn("取消", false, Modifier.fillMaxWidth()) { c.reset() }
                             Phase.Running -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                RoundBtn("❚❚", "暂停", false) { c.tick(); c.phase = Phase.Paused }
-                                RoundBtn("✓", "完成", true, 72.dp) { c.tick(); finish() }
+                                RoundBtn(Ic.Pause, "暂停", false) { c.tick(); c.phase = Phase.Paused }
+                                RoundBtn(Ic.Check, "完成", true, 72.dp) { c.tick(); finish() }
                             }
                             Phase.Paused -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                RoundBtn("✕", "放弃", false) { c.reset() }
-                                RoundBtn("▶", "继续", true, 72.dp) { c.resume(); c.phase = Phase.Running }
-                                RoundBtn("✓", "完成", false) { finish() }
+                                RoundBtn(Ic.Close, "放弃", false) { c.reset() }
+                                RoundBtn(Ic.Play, "继续", true, 72.dp) { c.resume(); c.phase = Phase.Running }
+                                RoundBtn(Ic.Check, "完成", false) { finish() }
                             }
                         }
 
@@ -216,14 +216,14 @@ fun JumpApp(c: Counter, sensor: JumpSensor, store: Store) {
                                 SectionTitle("计数方式")
                                 Spacer(Modifier.height(12.dp))
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    MethodCard("📱", "感应", if (sensor.available) "握持/口袋" else "不支持",
+                                    MethodCard(Ic.Phone, "感应", if (sensor.available) "握持/口袋" else "不支持",
                                         method == 0, Modifier.weight(1f)) {
                                         if (sensor.available) { method = 0; store.method = 0 }
                                     }
-                                    MethodCard("👆", "手动", "点按计数", method == 1, Modifier.weight(1f)) {
+                                    MethodCard(Ic.Tap, "手动", "点按计数", method == 1, Modifier.weight(1f)) {
                                         method = 1; store.method = 1
                                     }
-                                    MethodCard("📷", "摄像头", "姿态识别", method == 2, Modifier.weight(1f)) {
+                                    MethodCard(Ic.Camera, "摄像头", "姿态识别", method == 2, Modifier.weight(1f)) {
                                         if (hasCam) { method = 2; store.method = 2; camErr = null }
                                         else askCam.launch(Manifest.permission.CAMERA)
                                     }
@@ -306,21 +306,26 @@ private fun Header(today: Int, streak: Int, now: Long) {
             Text(date, color = Dim, fontSize = 12.sp)
         }
         Spacer(Modifier.weight(1f))
-        Pill("🔥 $streak 天")
+        Pill(Ic.Flame, Amber, "$streak 天")
         Spacer(Modifier.width(8.dp))
-        Pill("今日 $today")
+        Pill(Ic.Pulse, Gold, "今日 $today")
     }
 }
 
 @Composable
-private fun Pill(t: String) {
+private fun Pill(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, t: String) {
     Box(
         Modifier
             .clip(RoundedCornerShape(50))
             .background(Glass)
             .border(1.dp, Edge, RoundedCornerShape(50))
             .padding(horizontal = 12.dp, vertical = 6.dp),
-    ) { Text(t, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Ico(icon, tint, 14.dp); Spacer(Modifier.width(5.dp))
+            Text(t, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+    }
 }
 
 @Composable
@@ -334,7 +339,7 @@ private fun BottomBar(tab: Int, onTab: (Int) -> Unit) {
             .border(1.dp, Edge, RoundedCornerShape(22.dp))
             .padding(6.dp),
     ) {
-        listOf("⏱  训练", "📊  统计").forEachIndexed { i, t ->
+        listOf(Ic.Timer to "训练", Ic.Chart to "统计").forEachIndexed { i, (ic, t) ->
             Box(
                 Modifier
                     .weight(1f)
@@ -344,7 +349,10 @@ private fun BottomBar(tab: Int, onTab: (Int) -> Unit) {
                     .padding(vertical = 11.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(t, color = if (i == tab) Gold else Dim, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Ico(ic, if (i == tab) Gold else Dim, 18.dp); Spacer(Modifier.width(6.dp))
+                    Text(t, color = if (i == tab) Gold else Dim, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
@@ -374,10 +382,11 @@ private fun CameraPanel(
                 .background(Color(0x99000000))
                 .padding(horizontal = 10.dp, vertical = 5.dp),
         ) {
-            Text(
-                camErr ?: if (seen) "● 已识别" else "● 请让肩到髋入镜",
-                color = if (seen && camErr == null) Mint else Red, fontSize = 12.sp,
-            )
+            val ok = seen && camErr == null
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Ico(Ic.Dot, if (ok) Mint else Red, 10.dp); Spacer(Modifier.width(4.dp))
+                Text(camErr ?: if (seen) "已识别" else "请让肩到髋入镜", color = if (ok) Mint else Red, fontSize = 12.sp)
+            }
         }
         // 底部计数
         Column(

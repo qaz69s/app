@@ -53,13 +53,13 @@ fun StatsScreen(records: List<Record>, now: Long, onOpen: (Record) -> Unit, onDe
         Spacer(Modifier.height(16.dp))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatTile("今日", "${Stats.day(records, now, 0)}", Modifier.weight(1f), Gold, "☀")
-            StatTile("本周", "${Stats.week(records, now)}", Modifier.weight(1f), icon = "📅")
+            StatTile("今日", "${Stats.day(records, now, 0)}", Modifier.weight(1f), Gold, Ic.Sun)
+            StatTile("本周", "${Stats.week(records, now)}", Modifier.weight(1f), icon = Ic.Calendar)
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatTile("连续打卡", "${Stats.streak(records, now)} 天", Modifier.weight(1f), Mint, "🔥")
-            StatTile("单次最高", "${Stats.best(records)}", Modifier.weight(1f), icon = "🏆")
+            StatTile("连续打卡", "${Stats.streak(records, now)} 天", Modifier.weight(1f), Mint, Ic.Flame)
+            StatTile("单次最高", "${Stats.best(records)}", Modifier.weight(1f), icon = Ic.Trophy)
         }
 
         Spacer(Modifier.height(16.dp))
@@ -101,7 +101,7 @@ fun StatsScreen(records: List<Record>, now: Long, onOpen: (Record) -> Unit, onDe
                         Modifier.size(38.dp).clip(CircleShape)
                             .background(if (r.count == best) GoldBrush else Brush.linearGradient(listOf(Glass, Glass))),
                         contentAlignment = Alignment.Center,
-                    ) { Text(if (r.count == best) "🏆" else "🪢", fontSize = 16.sp) }
+                    ) { Ico(if (r.count == best) Ic.Trophy else Ic.Pulse, if (r.count == best) Navy else Gold, 18.dp) }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("${r.count} 下", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)

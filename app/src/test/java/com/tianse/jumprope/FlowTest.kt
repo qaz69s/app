@@ -53,7 +53,7 @@ class FlowTest {
     }
 
     @Test fun stats() {
-        rule.onNodeWithText("📊  统计").performClick()
+        rule.onNodeWithText("统计").performClick()
         rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithText("打卡日历").assertExists()
     }

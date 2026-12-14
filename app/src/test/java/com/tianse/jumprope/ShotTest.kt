@@ -42,9 +42,9 @@ class ShotTest {
         rule.activityRule.scenario.recreate()
         rule.mainClock.autoAdvance = false
         shot("1_home")
-        rule.onNodeWithText("📊  统计").performClick()
+        rule.onNodeWithText("统计").performClick()
         shot("2_stats")
-        rule.onNodeWithText("⏱  训练").performClick()
+        rule.onNodeWithText("训练").performClick()
         rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithText("开始跳绳").performClick()
         rule.mainClock.advanceTimeBy(1200)
