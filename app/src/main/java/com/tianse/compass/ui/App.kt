@@ -80,12 +80,13 @@ fun CompassApp(h: Heading, decl: Float) {
     val tilted = hypot(h.gx, h.gy) > .3f
     val status = when {
         !h.available -> "无磁力传感器"
-        h.accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW -> "干扰大，画 8 字校准"
+        h.disturbed -> "附近有磁干扰，远离金属电器"
+        h.accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW -> "画 8 字校准"
         locked != null -> "已锁定"
         tilted -> "请放平"
         else -> "点盘锁定"
     }
-    val warn = !h.available || h.accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW || tilted
+    val warn = !h.available || h.disturbed || h.accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW || tilted
 
     Column(
         Modifier
@@ -111,9 +112,9 @@ fun CompassApp(h: Heading, decl: Float) {
         Box(
             Modifier
                 .align(Alignment.CenterHorizontally)
-                .fillMaxWidth(.86f)
+                .fillMaxWidth(.78f)
                 .aspectRatio(1f)
-                .padding(vertical = 10.dp)
+                .padding(vertical = 6.dp)
                 .clickable(remember { MutableInteractionSource() }, null) {
                     locked = if (locked == null) live else null
                     view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
@@ -130,7 +131,7 @@ fun CompassApp(h: Heading, decl: Float) {
                 Chip(t, tab == i, Modifier.weight(1f)) { tab = i }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
         when (tab) {
             0 -> InfoTab(deg, face, decl, useTrue, h)
             1 -> StarTab(face)
@@ -146,7 +147,7 @@ private fun Reading(deg: Float, face: Int) {
     val note = FS.note(deg)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            "%.1f°".format(FS.norm(Math.round(deg * 10) / 10f)), color = Ink, fontSize = 36.sp, fontWeight = FontWeight.Light,
+            "%.1f°".format(FS.norm(Math.round(deg * 10) / 10f)), color = Ink, fontSize = 32.sp, fontWeight = FontWeight.Light,
         )
         Text(
             "${FS.DIR[FS.dir8(deg)]} · 坐${FS.MOUNTAINS[sit]}向${FS.MOUNTAINS[face]}",
@@ -192,20 +193,20 @@ private fun StarTab(face: Int) {
                 if (c.pattern.isNotEmpty()) " · ${c.pattern}" else "",
             color = Gold, fontSize = 15.sp, fontFamily = Serif,
         )
-        Text("左山星 右向星 中运星 下${y}流年", color = Muted, fontSize = 11.sp)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Grid { p ->
             val dir = if (p == 5) "中" else FS.DIR[FS.palaceOf(p)]
             val mark = when (p) { c.sitP -> "坐"; c.faceP -> "向"; else -> "" }
             Text("$dir$mark", color = if (mark.isNotEmpty()) Gold else Muted, fontSize = 10.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Star(c.shan[p], c.period, 18.sp)
+                Star(c.shan[p], c.period, 16.sp)
                 Text(" ${c.yun[p]} ", color = Muted, fontSize = 12.sp)
-                Star(c.xiang[p], c.period, 18.sp)
+                Star(c.xiang[p], c.period, 16.sp)
             }
-            Text("${c.nian[p]}", color = Gold.copy(alpha = .8f), fontSize = 11.sp)
+            Text("年${c.nian[p]}", color = Gold.copy(alpha = .7f), fontSize = 10.sp)
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
+        Text("左山星 · 中运星 · 右向星", color = Muted, fontSize = 11.sp)
         val center = c.nian[5]
         Text(
             "流年${FS.STAR_NAME[center]}入中。" + (1..9).filter { c.nian[it] == 5 || c.nian[it] == 2 }
@@ -234,17 +235,16 @@ private fun BazhaiTab(face: Int) {
             "${FS.GUA[zhai]}宅 · ${if (FS.eastGroup(zhai)) "东四宅" else "西四宅"}",
             color = Gold, fontSize = 15.sp, fontFamily = Serif,
         )
-        Text("按坐山起宅卦", color = Muted, fontSize = 11.sp)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Grid { p ->
             if (p == 5) {
-                Text(FS.GUA_SYM[zhai], color = Gold, fontSize = 22.sp)
+                Text(FS.GUA_SYM[zhai], color = Gold, fontSize = 18.sp)
                 Text("${FS.GUA[zhai]}宅", color = Muted, fontSize = 11.sp)
             } else {
                 val d = FS.palaceOf(p)
                 val s = FS.bazhai(zhai, d)
                 Text(FS.DIR[d], color = Muted, fontSize = 10.sp)
-                Text(s, color = if (FS.good(s)) Good else Red, fontSize = 16.sp, fontFamily = Serif, fontWeight = FontWeight.Bold)
+                Text(s, color = if (FS.good(s)) Good else Red, fontSize = 15.sp, fontFamily = Serif, fontWeight = FontWeight.Bold)
                 Text(FS.BAZHAI_MEAN[s] ?: "", color = Muted, fontSize = 10.sp)
             }
         }
@@ -260,7 +260,7 @@ private fun Grid(cell: @Composable (Int) -> Unit) {
                     Column(
                         Modifier
                             .weight(1f)
-                            .aspectRatio(1.35f)
+                            .aspectRatio(1.9f)
                             .clip(RoundedCornerShape(10.dp))
                             .background(Bg.copy(alpha = .55f)),
                         verticalArrangement = Arrangement.Center,
@@ -279,7 +279,7 @@ private fun Card(content: @Composable () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(Panel)
-            .padding(14.dp),
+            .padding(12.dp),
     ) { content() }
 }
 

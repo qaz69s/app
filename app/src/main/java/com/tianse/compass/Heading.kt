@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import kotlin.math.abs
+import kotlin.math.sqrt
 
 /** 磁北方位角（平滑）与倾斜 */
 class Heading(ctx: Context) : SensorEventListener {
@@ -18,6 +19,7 @@ class Heading(ctx: Context) : SensorEventListener {
     private val acc = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
     private val mag = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
     val available = mag != null
+    val disturbed get() = field < 22f || field > 70f
 
     var azimuth by mutableFloatStateOf(0f)
         private set
@@ -25,6 +27,8 @@ class Heading(ctx: Context) : SensorEventListener {
         private set // 右侧抬起为正
     var gy by mutableFloatStateOf(0f)
         private set // 顶部抬起为正
+    var field by mutableFloatStateOf(45f) // 磁场强度 μT，正常约 25~65
+        private set
     var accuracy by mutableIntStateOf(SensorManager.SENSOR_STATUS_ACCURACY_HIGH)
         private set
 
@@ -48,7 +52,11 @@ class Heading(ctx: Context) : SensorEventListener {
                 SensorManager.getRotationMatrixFromVector(r, e.values); update()
             }
             Sensor.TYPE_ACCELEROMETER -> { g = e.values.clone(); fuse() }
-            Sensor.TYPE_MAGNETIC_FIELD -> if (rot == null) { m = e.values.clone(); fuse() }
+            Sensor.TYPE_MAGNETIC_FIELD -> {
+                val v = e.values
+                field += (sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) - field) * .1f
+                if (rot == null) { m = v.clone(); fuse() }
+            }
         }
     }
 
@@ -64,7 +72,7 @@ class Heading(ctx: Context) : SensorEventListener {
         // 自适应平滑：小抖动强滤波，大幅转动快跟随
         if (s.isNaN()) s = raw
         val d = (raw - s + 540f) % 360f - 180f
-        val k = (abs(d) / 25f).coerceIn(.04f, .5f)
+        val k = (abs(d) / 40f).coerceIn(.03f, .25f)
         s = (s + d * k + 360f) % 360f
         if (abs((s - azimuth + 540f) % 360f - 180f) > .15f) azimuth = s
         gx += (r[6] - gx) * .15f

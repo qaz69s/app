@@ -49,7 +49,7 @@ fun Dial(deg: Float, gx: Float, gy: Float, locked: Boolean, modifier: Modifier =
             }
             for (i in 0 until 360 step 15) {
                 val t = when (i) {
-                    0 -> "北"; 90 -> "东"; 180 -> "南"; 270 -> "西"; else -> if (i % 45 == 0) "$i" else null
+                    0 -> "北"; 90 -> "东"; 180 -> "南"; 270 -> "西"; else -> null
                 }
                 t ?: continue
                 val col = if (i == 0) Red else if (i % 90 == 0) Ink else Muted
@@ -69,14 +69,14 @@ fun Dial(deg: Float, gx: Float, gy: Float, locked: Boolean, modifier: Modifier =
                     FS.isGan(k) -> Muted
                     else -> Ink
                 }
-                text(paint, FS.MOUNTAINS[k], k * 15f, r * .71f, r * .085f, col)
+                text(paint, FS.MOUNTAINS[k], k * 15f, r * .71f, r * .1f, col)
             }
 
             // 后天八卦
             for (g in 0 until 8) {
                 radial(g * 45f + 22.5f, r * .42f, r * .62f, line, w)
-                text(paint, FS.GUA_SYM[g], g * 45f, r * .555f, r * .09f, Gold)
-                text(paint, FS.GUA[g], g * 45f, r * .465f, r * .055f, Ink)
+                text(paint, FS.GUA_SYM[g], g * 45f, r * .55f, r * .1f, Gold)
+                text(paint, FS.GUA[g], g * 45f, r * .46f, r * .065f, Ink)
             }
         }
 
