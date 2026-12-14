@@ -1,2 +1,8 @@
+-dontobfuscate
 -keep class com.tianse.jumprope.** { *; }
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_** { *; }
+-keep class com.google.android.odml.** { *; }
+-keep class com.google.android.gms.vision.** { *; }
+-keepclasseswithmembernames class * { native <methods>; }
 -dontwarn **
