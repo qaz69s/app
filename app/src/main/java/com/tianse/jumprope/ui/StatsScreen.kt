@@ -118,7 +118,7 @@ fun StatsScreen(records: List<Record>, now: Long, onOpen: (Record) -> Unit, onDe
 @Composable
 private fun WeekBars(days: IntArray, now: Long) {
     val max = (days.maxOrNull() ?: 0).coerceAtLeast(1)
-    Row(Modifier.fillMaxWidth().height(140.dp), verticalAlignment = Alignment.Bottom) {
+    Row(Modifier.fillMaxWidth().height(150.dp), verticalAlignment = Alignment.Bottom) {
         days.forEachIndexed { i, n ->
             val t = Stats.dayStart(now, 6 - i)
             Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally,
@@ -128,7 +128,7 @@ private fun WeekBars(days: IntArray, now: Long) {
                 Box(
                     Modifier
                         .width(20.dp)
-                        .height((90f * n / max).coerceAtLeast(4f).dp)
+                        .height((86f * n / max).coerceAtLeast(4f).dp)
                         .clip(RoundedCornerShape(6.dp))
                         .background(
                             if (i == 6) Brush.verticalGradient(listOf(Gold, Amber))
@@ -165,7 +165,7 @@ private fun Heat(records: List<Record>, now: Long) {
                 Box(
                     Modifier
                         .weight(1f)
-                        .aspectRatio(1f)
+                        .height(30.dp)
                         .clip(RoundedCornerShape(6.dp))
                         .background(
                             when {

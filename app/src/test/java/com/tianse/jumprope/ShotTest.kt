@@ -45,7 +45,7 @@ class ShotTest {
         rule.onNodeWithText("📊  统计").performClick()
         shot("2_stats")
         rule.onNodeWithText("⏱  训练").performClick()
-        rule.onNodeWithText("点按计数").performClick()
+        rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithText("开始跳绳").performClick()
         rule.mainClock.advanceTimeBy(1200)
         shot("3_ready")
