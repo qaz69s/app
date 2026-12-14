@@ -2,6 +2,12 @@ package com.tianse.compass.ui
 
 import android.hardware.SensorManager
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -77,6 +83,8 @@ fun CompassApp(h: Heading, decl: Float) {
         if (locked == null) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 
+    val gx by animateFloatAsState(h.gx, spring(stiffness = Spring.StiffnessLow), label = "gx")
+    val gy by animateFloatAsState(h.gy, spring(stiffness = Spring.StiffnessLow), label = "gy")
     val tilted = hypot(h.gx, h.gy) > .3f
     val status = when {
         !h.available -> "无磁力传感器"
@@ -99,7 +107,8 @@ fun CompassApp(h: Heading, decl: Float) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("天色罗盘", color = Gold, fontSize = 22.sp, fontFamily = Serif, fontWeight = FontWeight.Bold)
-                Text(status, color = if (warn) Red else if (locked != null) Gold else Muted, fontSize = 12.sp)
+                val sc by animateColorAsState(if (warn) Red else if (locked != null) Gold else Muted, tween(250), label = "sc")
+                Crossfade(status, animationSpec = tween(250), label = "st") { Text(it, color = sc, fontSize = 12.sp) }
             }
             Chip(if (useTrue) "真北" else "磁北", true) {
                 if (hasDecl) {
@@ -120,7 +129,7 @@ fun CompassApp(h: Heading, decl: Float) {
                     view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 },
         ) {
-            Dial(deg, h.gx, h.gy, locked != null, Modifier.fillMaxSize())
+            Dial(deg, gx, gy, locked != null, Modifier.fillMaxSize())
         }
 
         Reading(deg, face)
@@ -132,10 +141,12 @@ fun CompassApp(h: Heading, decl: Float) {
             }
         }
         Spacer(Modifier.height(8.dp))
-        when (tab) {
-            0 -> InfoTab(deg, face, decl, useTrue, h)
-            1 -> StarTab(face)
-            else -> BazhaiTab(face)
+        Crossfade(tab, animationSpec = tween(220), label = "tab") {
+            when (it) {
+                0 -> InfoTab(deg, face, decl, useTrue, h)
+                1 -> StarTab(face)
+                else -> BazhaiTab(face)
+            }
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -149,11 +160,12 @@ private fun Reading(deg: Float, face: Int) {
         Text(
             "%.1f°".format(FS.norm(Math.round(deg * 10) / 10f)), color = Ink, fontSize = 32.sp, fontWeight = FontWeight.Light,
         )
-        Text(
-            "${FS.DIR[FS.dir8(deg)]} · 坐${FS.MOUNTAINS[sit]}向${FS.MOUNTAINS[face]}",
-            color = Gold, fontSize = 20.sp, fontFamily = Serif,
-        )
-        Text(note ?: " ", color = if (note?.endsWith("空亡") == true) Red else Muted, fontSize = 13.sp)
+        Fade("${FS.DIR[FS.dir8(deg)]} · 坐${FS.MOUNTAINS[sit]}向${FS.MOUNTAINS[face]}") {
+            Text(it, color = Gold, fontSize = 20.sp, fontFamily = Serif)
+        }
+        Fade(note ?: " ") {
+            Text(it, color = if (it.endsWith("空亡")) Red else Muted, fontSize = 13.sp)
+        }
     }
 }
 
@@ -192,7 +204,7 @@ private fun StarTab(face: Int) {
             color = Gold, fontSize = 15.sp, fontFamily = Serif,
         )
         Spacer(Modifier.height(8.dp))
-        Grid { p ->
+        FadeGrid(face) { p ->
             val dir = if (p == 5) "中" else FS.DIR[FS.palaceOf(p)]
             val mark = when (p) { c.sitP -> "坐"; c.faceP -> "向"; else -> "" }
             Text("$dir$mark", color = if (mark.isNotEmpty()) Gold else Muted, fontSize = 10.sp)
@@ -234,7 +246,7 @@ private fun BazhaiTab(face: Int) {
             color = Gold, fontSize = 15.sp, fontFamily = Serif,
         )
         Spacer(Modifier.height(8.dp))
-        Grid { p ->
+        FadeGrid(face) { p ->
             if (p == 5) {
                 Text(FS.GUA_SYM[zhai], color = Gold, fontSize = 18.sp)
                 Text("${FS.GUA[zhai]}宅", color = Muted, fontSize = 11.sp)
@@ -247,6 +259,19 @@ private fun BazhaiTab(face: Int) {
             }
         }
     }
+}
+
+// 居中淡入淡出
+@Composable
+private fun Fade(t: String, content: @Composable (String) -> Unit) {
+    Crossfade(t, animationSpec = tween(200), label = "fade") {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { content(it) }
+    }
+}
+
+@Composable
+private fun FadeGrid(key: Int, cell: @Composable (Int) -> Unit) {
+    Crossfade(key, animationSpec = tween(220), label = "grid") { Grid(cell) }
 }
 
 @Composable
@@ -291,15 +316,18 @@ private fun Line(k: String, v: String) {
 
 @Composable
 private fun Chip(t: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val bg by animateColorAsState(if (on) Gold.copy(alpha = .18f) else Panel, tween(200), label = "bg")
+    val bd by animateColorAsState(if (on) Gold.copy(alpha = .6f) else Color.Transparent, tween(200), label = "bd")
+    val fg by animateColorAsState(if (on) Gold else Muted, tween(200), label = "fg")
     Box(
         modifier
             .clip(RoundedCornerShape(50))
-            .background(if (on) Gold.copy(alpha = .18f) else Panel)
-            .border(1.dp, if (on) Gold.copy(alpha = .6f) else Color.Transparent, RoundedCornerShape(50))
+            .background(bg)
+            .border(1.dp, bd, RoundedCornerShape(50))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(t, color = if (on) Gold else Muted, fontSize = 13.sp)
+        Text(t, color = fg, fontSize = 13.sp)
     }
 }
