@@ -1,0 +1,2 @@
+-keep class com.tianse.jumprope.** { *; }
+-dontwarn **
