@@ -25,7 +25,10 @@ class ShotTest {
 
     private fun shot(name: String) {
         rule.mainClock.advanceTimeBy(800)
-        val b = rule.onRoot().captureToImage().asAndroidBitmap()
+        rule.waitForIdle()
+        val v = rule.activity.window.decorView
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        rule.runOnUiThread { v.draw(android.graphics.Canvas(b)) }
         File(dir, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
