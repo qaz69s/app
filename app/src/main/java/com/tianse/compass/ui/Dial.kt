@@ -98,12 +98,12 @@ fun Dial(deg: Float, gx: Float, gy: Float, locked: Boolean, modifier: Modifier =
         val ri = r * .36f
         drawCircle(Bg.copy(alpha = .6f), ri, c)
         drawCircle(line, ri * .3f, c, style = Stroke(w))
-        var dx = gx * ri * 2.2f
-        var dy = -gy * ri * 2.2f
+        var dx = gx * ri * 1.3f
+        var dy = -gy * ri * 1.3f
         val d = hypot(dx, dy)
         val max = ri * .82f
         if (d > max) { dx *= max / d; dy *= max / d }
-        val level = hypot(gx, gy) < .035f
+        val level = hypot(gx, gy) < .05f
         drawCircle(if (level) Good.copy(alpha = .85f) else Ink.copy(alpha = .7f), ri * .14f, Offset(c.x + dx, c.y + dy))
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import kotlin.math.abs
 
 /** 磁北方位角（平滑）与倾斜 */
 class Heading(ctx: Context) : SensorEventListener {
@@ -60,10 +61,14 @@ class Heading(ctx: Context) : SensorEventListener {
     private fun update() {
         SensorManager.getOrientation(r, o)
         val raw = (Math.toDegrees(o[0].toDouble()).toFloat() + 360f) % 360f
-        s = if (s.isNaN()) raw else (s + ((raw - s + 540f) % 360f - 180f) * 0.15f + 360f) % 360f
-        azimuth = s
-        gx = r[6]
-        gy = r[7]
+        // 自适应平滑：小抖动强滤波，大幅转动快跟随
+        if (s.isNaN()) s = raw
+        val d = (raw - s + 540f) % 360f - 180f
+        val k = (abs(d) / 25f).coerceIn(.04f, .5f)
+        s = (s + d * k + 360f) % 360f
+        if (abs((s - azimuth + 540f) % 360f - 180f) > .15f) azimuth = s
+        gx += (r[6] - gx) * .15f
+        gy += (r[7] - gy) * .15f
     }
 
     override fun onAccuracyChanged(sensor: Sensor, a: Int) {

@@ -1,6 +1,7 @@
 package com.tianse.compass
 
 import java.util.Calendar
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.min
 
@@ -19,6 +20,15 @@ object FS {
 
     fun norm(d: Float) = ((d % 360f) + 360f) % 360f
     fun mountain(deg: Float) = floor((norm(deg) + 7.5f) / 15f).toInt() % 24
+    /** 带 1° 回滞，避免边界来回跳 */
+    fun mountain(deg: Float, prev: Int): Int {
+        val m = mountain(deg)
+        if (prev < 0 || m == prev) return m
+        val center = prev * 15f
+        val off = abs((norm(deg) - center + 540f) % 360f - 180f)
+        return if (off < 8.5f) prev else m
+    }
+
     fun dir8(deg: Float) = floor((norm(deg) + 22.5f) / 45f).toInt() % 8
 
     /** 山所属宫（0..7） */

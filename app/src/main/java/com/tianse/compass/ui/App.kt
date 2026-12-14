@@ -70,20 +70,22 @@ fun CompassApp(h: Heading, decl: Float) {
     val deg = locked ?: live
     var tab by remember { mutableIntStateOf(0) }
 
-    val face = FS.mountain(deg)
+    val lastM = remember { intArrayOf(-1) }
+    val face = FS.mountain(deg, lastM[0]).also { lastM[0] = it }
     val view = LocalView.current
     LaunchedEffect(face) {
         if (locked == null) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 
-    val tilted = hypot(h.gx, h.gy) > .17f
+    val tilted = hypot(h.gx, h.gy) > .3f
     val status = when {
-        !h.available -> "未检测到磁力传感器"
-        h.accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW -> "磁场干扰，手机画 8 字校准"
-        locked != null -> "已锁定 · 点罗盘解锁"
-        tilted -> "请将手机放平"
-        else -> "顶部朝向为「向」· 点罗盘锁定"
+        !h.available -> "无磁力传感器"
+        h.accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW -> "干扰大，画 8 字校准"
+        locked != null -> "已锁定"
+        tilted -> "请放平"
+        else -> "点盘锁定"
     }
+    val warn = !h.available || h.accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW || tilted
 
     Column(
         Modifier
@@ -93,10 +95,10 @@ fun CompassApp(h: Heading, decl: Float) {
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp),
     ) {
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("天色罗盘", color = Gold, fontSize = 22.sp, fontFamily = Serif, fontWeight = FontWeight.Bold)
-                Text(status, color = if (status.startsWith("磁场") || status.startsWith("未")) Red else Muted, fontSize = 12.sp)
+                Text(status, color = if (warn) Red else if (locked != null) Gold else Muted, fontSize = 12.sp)
             }
             Chip(if (useTrue) "真北" else "磁北", true) {
                 if (hasDecl) {
@@ -108,9 +110,10 @@ fun CompassApp(h: Heading, decl: Float) {
 
         Box(
             Modifier
-                .fillMaxWidth()
+                .align(Alignment.CenterHorizontally)
+                .fillMaxWidth(.86f)
                 .aspectRatio(1f)
-                .padding(vertical = 16.dp)
+                .padding(vertical = 10.dp)
                 .clickable(remember { MutableInteractionSource() }, null) {
                     locked = if (locked == null) live else null
                     view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
@@ -119,9 +122,9 @@ fun CompassApp(h: Heading, decl: Float) {
             Dial(deg, h.gx, h.gy, locked != null, Modifier.fillMaxSize())
         }
 
-        Reading(deg)
+        Reading(deg, face)
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("方位", "飞星", "八宅").forEachIndexed { i, t ->
                 Chip(t, tab == i, Modifier.weight(1f)) { tab = i }
@@ -129,22 +132,21 @@ fun CompassApp(h: Heading, decl: Float) {
         }
         Spacer(Modifier.height(12.dp))
         when (tab) {
-            0 -> InfoTab(deg, decl, useTrue, h)
-            1 -> StarTab(deg)
-            else -> BazhaiTab(deg)
+            0 -> InfoTab(deg, face, decl, useTrue, h)
+            1 -> StarTab(face)
+            else -> BazhaiTab(face)
         }
         Spacer(Modifier.height(24.dp))
     }
 }
 
 @Composable
-private fun Reading(deg: Float) {
-    val face = FS.mountain(deg)
+private fun Reading(deg: Float, face: Int) {
     val sit = (face + 12) % 24
     val note = FS.note(deg)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            "%.1f°".format(deg), color = Ink, fontSize = 40.sp, fontWeight = FontWeight.Light,
+            "%.1f°".format(FS.norm(Math.round(deg * 10) / 10f)), color = Ink, fontSize = 36.sp, fontWeight = FontWeight.Light,
         )
         Text(
             "${FS.DIR[FS.dir8(deg)]} · 坐${FS.MOUNTAINS[sit]}向${FS.MOUNTAINS[face]}",
@@ -157,8 +159,7 @@ private fun Reading(deg: Float) {
 }
 
 @Composable
-private fun InfoTab(deg: Float, decl: Float, useTrue: Boolean, h: Heading) {
-    val face = FS.mountain(deg)
+private fun InfoTab(deg: Float, face: Int, decl: Float, useTrue: Boolean, h: Heading) {
     val sit = (face + 12) % 24
     val zhai = FS.palace(sit)
     val back = FS.norm(deg + 180f)
@@ -182,9 +183,9 @@ private fun InfoTab(deg: Float, decl: Float, useTrue: Boolean, h: Heading) {
 }
 
 @Composable
-private fun StarTab(deg: Float) {
+private fun StarTab(face: Int) {
     val y = FS.solarYear()
-    val c = FS.chart(deg, y)
+    val c = FS.chart(face * 15f, y)
     Card {
         Text(
             "${c.period}运 · 坐${FS.MOUNTAINS[c.sit]}向${FS.MOUNTAINS[c.face]}" +
@@ -225,8 +226,8 @@ private fun Star(n: Int, period: Int, size: TextUnit) {
 }
 
 @Composable
-private fun BazhaiTab(deg: Float) {
-    val sit = (FS.mountain(deg) + 12) % 24
+private fun BazhaiTab(face: Int) {
+    val sit = (face + 12) % 24
     val zhai = FS.palace(sit)
     Card {
         Text(
@@ -259,7 +260,7 @@ private fun Grid(cell: @Composable (Int) -> Unit) {
                     Column(
                         Modifier
                             .weight(1f)
-                            .aspectRatio(1.1f)
+                            .aspectRatio(1.35f)
                             .clip(RoundedCornerShape(10.dp))
                             .background(Bg.copy(alpha = .55f)),
                         verticalArrangement = Arrangement.Center,
