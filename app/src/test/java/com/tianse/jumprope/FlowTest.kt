@@ -1,0 +1,54 @@
+package com.tianse.jumprope
+
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [33])
+class FlowTest {
+    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+
+    private fun advance(sec: Int) {
+        repeat(sec * 10) {
+            ShadowSystemClock.advanceBy(Duration.ofMillis(100))
+            rule.mainClock.advanceTimeBy(100)
+        }
+    }
+
+    private fun run(mode: String, sec: Int) {
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText(mode).performClick()
+        rule.onNodeWithText("开始").performClick()
+        advance(4)
+        rule.onNodeWithText("点击 +1 · 长按 −1").performClick()
+        advance(sec)
+    }
+
+    @Test fun timed30() {
+        run("30秒", 32)
+        rule.onNodeWithText("本次成绩").assertExists()
+        rule.onNodeWithText("分享成绩").performClick()
+    }
+
+    @Test fun timed1m() {
+        run("1分钟", 62)
+        rule.onNodeWithText("本次成绩").assertExists()
+    }
+
+    @Test fun free() {
+        run("自由", 5)
+        rule.onNodeWithText("暂停").performClick()
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithText("完成").performClick()
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithText("本次成绩").assertExists()
+    }
+}
