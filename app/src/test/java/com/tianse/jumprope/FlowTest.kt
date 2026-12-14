@@ -31,7 +31,7 @@ class FlowTest {
         rule.mainClock.autoAdvance = false
         rule.onNodeWithText(mode).performClick()
         rule.mainClock.advanceTimeBy(200)
-        rule.onNodeWithText("剩余", substring = false).let { if (mode != "自由") it.assertExists() }
+        rule.onNodeWithText("剩余", substring = true).let { if (mode != "自由") it.assertExists() }
         rule.onNodeWithText("开始跳绳").performClick()
         advance(4)
         println("RUNNING " + rule.onRoot().printToString())

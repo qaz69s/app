@@ -15,3 +15,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
         run: chmod +x gradlew && ./gradlew testDebugUnitTest --no-daemon 2>&1 | grep -vE "^\s+at (org\.junit|org\.robolectric|java\.|jdk\.|sun\.|org\.gradle|worker\.)" | tail -400
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: app/build/shots
