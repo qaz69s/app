@@ -32,7 +32,7 @@ class FlowTest {
         rule.onNodeWithText(mode).performClick()
         rule.mainClock.advanceTimeBy(200)
         rule.onNodeWithText("剩余", substring = false).let { if (mode != "自由") it.assertExists() }
-        rule.onNodeWithText("开始").performClick()
+        rule.onNodeWithText("开始跳绳").performClick()
         advance(4)
         println("RUNNING " + rule.onRoot().printToString())
         rule.onNodeWithText("点击 +1 · 长按 −1").performClick()
@@ -42,13 +42,20 @@ class FlowTest {
 
     @Test fun timed30() {
         run("30秒", 32)
-        rule.onNodeWithText("本次成绩").assertExists()
-        rule.onNodeWithText("分享成绩").performClick()
+        rule.onNodeWithText("分享").assertExists()
+        rule.onNodeWithText("存相册").performClick()
+        rule.onNodeWithText("再来一组").assertExists()
     }
 
     @Test fun timed1m() {
         run("1分钟", 62)
-        rule.onNodeWithText("本次成绩").assertExists()
+        rule.onNodeWithText("分享").assertExists()
+    }
+
+    @Test fun stats() {
+        rule.onNodeWithText("📊  统计").performClick()
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithText("打卡日历").assertExists()
     }
 
     @Test fun free() {
@@ -57,6 +64,6 @@ class FlowTest {
         rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithText("完成").performClick()
         rule.mainClock.advanceTimeBy(500)
-        rule.onNodeWithText("本次成绩").assertExists()
+        rule.onNodeWithText("分享").assertExists()
     }
 }
