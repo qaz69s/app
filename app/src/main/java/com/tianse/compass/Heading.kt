@@ -72,7 +72,7 @@ class Heading(ctx: Context) : SensorEventListener {
         // 自适应平滑：小抖动强滤波，大幅转动快跟随
         if (s.isNaN()) s = raw
         val d = (raw - s + 540f) % 360f - 180f
-        val k = (abs(d) / 40f).coerceIn(.03f, .25f)
+        val k = (abs(d) / 25f).coerceIn(.04f, .5f)
         s = (s + d * k + 360f) % 360f
         if (abs((s - azimuth + 540f) % 360f - 180f) > .15f) azimuth = s
         gx += (r[6] - gx) * .15f
