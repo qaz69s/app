@@ -3,6 +3,9 @@ package com.tianse.jumprope
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -26,10 +29,14 @@ class FlowTest {
     private fun run(mode: String, sec: Int) {
         rule.mainClock.autoAdvance = false
         rule.onNodeWithText(mode).performClick()
+        rule.mainClock.advanceTimeBy(200)
+        println("AFTER_MODE " + rule.onRoot().printToString())
         rule.onNodeWithText("开始").performClick()
         advance(4)
+        println("RUNNING " + rule.onRoot().printToString())
         rule.onNodeWithText("点击 +1 · 长按 −1").performClick()
         advance(sec)
+        println("END " + rule.onRoot().printToString())
     }
 
     @Test fun timed30() {
